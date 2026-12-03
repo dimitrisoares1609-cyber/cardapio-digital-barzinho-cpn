@@ -15,6 +15,8 @@ import { toPublicOrder } from '../services/orders.service.js';
  *  - order:created   (admins)              novo pedido
  *  - order:updated   (admins + cliente)    mudança de status
  *  - menu:updated    (todos)               cardápio alterado pelo admin
+ *  - waiter:call     (admins)              mesa chamou o garçom ou pediu a conta
+ *  - waiter:resolved (admins)              chamado atendido
  */
 
 let io;
@@ -76,4 +78,12 @@ export function emitOrderUpdated(order) {
 
 export function emitMenuUpdated(reason) {
   io?.emit('menu:updated', { reason, at: new Date().toISOString() });
+}
+
+export function emitWaiterCall(call) {
+  io?.to('admins').emit('waiter:call', call);
+}
+
+export function emitWaiterResolved(call) {
+  io?.to('admins').emit('waiter:resolved', call);
 }

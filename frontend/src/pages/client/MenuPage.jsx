@@ -16,8 +16,39 @@ const normalize = (text = '') =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-function ItemCard({ item, onOpen }) {
+// Categorias de comida aparecem em grade com foto grande; bebidas ficam em lista compacta
+const PHOTO_GRID = new Set(['porcoes', 'pratos-individuais', 'lanches']);
+
+function Price({ item }) {
   const variable = hasPriceVariation(item);
+  return (
+    <span className="preco">
+      {variable && <small>a partir de</small>}
+      <span className="plaquinha">{formatPrice(startingPrice(item))}</span>
+    </span>
+  );
+}
+
+function ItemCard({ item, onOpen, grid }) {
+  if (grid) {
+    return (
+      <li>
+        <button type="button" className="menu-card" onClick={() => onOpen(item.id)}>
+          <ItemImage src={item.imageUrl} alt="" className="menu-card__photo" />
+          <span className="menu-card__body">
+            <span className="menu-card__name">{item.name}</span>
+            {item.shortDescription && <span className="menu-card__desc">{item.shortDescription}</span>}
+          </span>
+          <span className="menu-card__foot">
+            <Price item={item} />
+            <span className="menu-item__add" aria-hidden="true">
+              <Plus size={20} />
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  }
   return (
     <li>
       <button type="button" className="menu-item" onClick={() => onOpen(item.id)}>
@@ -25,16 +56,24 @@ function ItemCard({ item, onOpen }) {
         <span className="menu-item__info">
           <span className="menu-item__name">{item.name}</span>
           {item.shortDescription && <span className="menu-item__desc">{item.shortDescription}</span>}
-          <span className="menu-item__price">
-            {variable && <small>a partir de </small>}
-            {formatPrice(startingPrice(item))}
-          </span>
+          <Price item={item} />
         </span>
         <span className="menu-item__add" aria-hidden="true">
           <Plus size={20} />
         </span>
       </button>
     </li>
+  );
+}
+
+function ItemList({ category, onOpen }) {
+  const grid = PHOTO_GRID.has(category.slug);
+  return (
+    <ul className={`menu-list ${grid ? 'menu-list--grid' : ''}`}>
+      {category.items.map((item) => (
+        <ItemCard key={item.id} item={item} onOpen={onOpen} grid={grid} />
+      ))}
+    </ul>
   );
 }
 
@@ -167,11 +206,7 @@ export default function MenuPage() {
           results.map((c) => (
             <section key={c.id} className="menu-section">
               <SectionTitle>{c.name}</SectionTitle>
-              <ul className="menu-list">
-                {c.items.map((item) => (
-                  <ItemCard key={item.id} item={item} onOpen={openItem} />
-                ))}
-              </ul>
+              <ItemList category={c} onOpen={openItem} />
             </section>
           ))
         )
@@ -179,11 +214,7 @@ export default function MenuPage() {
         active && (
           <section className="menu-section" role="tabpanel" aria-label={active.name} key={active.id}>
             <SectionTitle>{active.name}</SectionTitle>
-            <ul className="menu-list">
-              {active.items.map((item) => (
-                <ItemCard key={item.id} item={item} onOpen={openItem} />
-              ))}
-            </ul>
+            <ItemList category={active} onOpen={openItem} />
           </section>
         )
       )}

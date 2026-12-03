@@ -964,3 +964,13 @@
 .report-auto__row .field--small { flex: 0 0 140px; }
 .report-auto .check { display: flex; align-items: center; gap: 8px; font-weight: 700; padding-bottom: 10px; }
 .report-send__row .btn { white-space: normal; text-align: left; max-width: 100%; }
+
+/* ===== Chamados das mesas ===== */
+.waiter-alerts { position: sticky; top: 0; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px; background: var(--wood-900); }
+.waiter-alert { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--gold); color: var(--wood-900); font-size: 1rem; animation: waiter-pulse 1.2s ease-in-out 3; }
+.waiter-alert--conta { background: #f7e0a3; }
+.waiter-alert span { flex: 1; }
+.waiter-alert small { font-size: 0.85rem; opacity: 0.8; }
+.waiter-alert .btn { background: var(--wood-900); color: var(--gold); border: none; }
+@keyframes waiter-pulse { 50% { box-shadow: 0 0 0 6px rgb(230 181 82 / 0.35); } }
+@media (prefers-reduced-motion: reduce) { .waiter-alert { animation: none; } }

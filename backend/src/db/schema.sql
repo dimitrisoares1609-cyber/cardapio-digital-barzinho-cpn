@@ -94,3 +94,13 @@ CREATE TABLE IF NOT EXISTS settings (
   value      JSONB       NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ===== Chamados de garçom pelo celular =====
+CREATE TABLE IF NOT EXISTS waiter_calls (
+  id           SERIAL PRIMARY KEY,
+  table_number VARCHAR(10) NOT NULL,
+  reason       VARCHAR(10) NOT NULL CHECK (reason IN ('garcom', 'conta')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_waiter_calls_open ON waiter_calls(created_at) WHERE resolved_at IS NULL;

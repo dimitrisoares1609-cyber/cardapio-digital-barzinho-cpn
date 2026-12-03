@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3 } from 'lucide-react';
+import { BookOpen, KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -11,6 +11,7 @@ import ChangePasswordModal from './ChangePasswordModal.jsx';
 import { createAdminSocket } from '../../lib/socket.js';
 import { playNewOrderSound } from '../../lib/sound.js';
 import { load, save } from '../../lib/storage.js';
+import { formatTime } from '../../lib/format.js';
 
 const AdminContext = createContext(null);
 export const useAdmin = () => useContext(AdminContext);
@@ -30,6 +31,7 @@ export default function AdminLayout() {
   const [printer, setPrinter] = useState(getPrinterSettings);
   const [printerOpen, setPrinterOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [calls, setCalls] = useState([]);
   const soundRef = useRef(soundOn);
   const printerRef = useRef(printer);
   printerRef.current = printer;
@@ -63,10 +65,21 @@ export default function AdminLayout() {
         /* tenta de novo na próxima reconexão */
       }
     };
+    const loadCalls = () =>
+      api('/api/tables/calls', { auth: true })
+        .then((d) => setCalls(d.calls))
+        .catch(() => {});
     s.on('connect', () => {
       setConnected(true);
       catchUp();
+      loadCalls();
     });
+    // Mesa chamou o garçom ou pediu a conta
+    s.on('waiter:call', (call) => {
+      if (soundRef.current) playNewOrderSound();
+      setCalls((list) => (list.some((c) => c.id === call.id) ? list : [...list, call]));
+    });
+    s.on('waiter:resolved', (call) => setCalls((list) => list.filter((c) => c.id !== call.id)));
     s.on('disconnect', () => setConnected(false));
     s.on('connect_error', () => setConnected(false));
     s.on('order:created', (order) => {
@@ -158,6 +171,29 @@ export default function AdminLayout() {
             </button>
           </div>
         </header>
+        {calls.length > 0 && (
+          <div className="waiter-alerts" role="status" aria-live="polite">
+            {calls.map((c) => (
+              <div key={c.id} className={`waiter-alert waiter-alert--${c.reason}`}>
+                <BellRing size={20} aria-hidden="true" />
+                <span>
+                  <b>Mesa {c.table}</b> {c.reason === 'conta' ? 'pediu a conta' : 'chamou o garçom'}
+                  <small> às {formatTime(c.createdAt)}</small>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => {
+                    setCalls((list) => list.filter((x) => x.id !== c.id));
+                    api(`/api/tables/calls/${c.id}/resolve`, { method: 'PATCH', auth: true }).catch(() => {});
+                  }}
+                >
+                  <Check size={16} /> Atendido
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <main className="admin-main">
           <Outlet />
         </main>

@@ -4,6 +4,7 @@ import { ArrowRight, ReceiptText, ShoppingBag } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
 import { TABLE_QR_TTL, useCart } from '../../context/CartContext.jsx';
 import { formatPrice } from '../../lib/format.js';
+import WaiterButton from './WaiterButton.jsx';
 
 export default function ClientLayout() {
   const { count, total, customer, setCustomer } = useCart();
@@ -58,7 +59,12 @@ export default function ClientLayout() {
             </Link>
           </nav>
         </div>
-        {hasQr && onMenu && <div className="table-chip">Mesa {customer.table}</div>}
+        {hasQr && onMenu && (
+          <div className="table-bar">
+            <div className="table-chip">Mesa {customer.table}</div>
+            <WaiterButton table={customer.table} token={customer.tableToken} />
+          </div>
+        )}
       </header>
 
       <main className="client-main">

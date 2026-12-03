@@ -146,10 +146,10 @@ export default function ItemSheet({ itemId, onClose }) {
               {missing && hasPriceVariation(item) ? (
                 <>
                   <small>a partir de </small>
-                  {formatPrice(startingPrice(item))}
+                  <span className="plaquinha">{formatPrice(startingPrice(item))}</span>
                 </>
               ) : (
-                formatPrice(price)
+                <span className="plaquinha">{formatPrice(price)}</span>
               )}
             </p>
 
