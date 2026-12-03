@@ -9,7 +9,7 @@ import { getPrinterSettings, printOrder, wasPrinted } from '../../lib/printer.js
 import PrinterSettingsModal from './PrinterSettingsModal.jsx';
 import ChangePasswordModal from './ChangePasswordModal.jsx';
 import { createAdminSocket } from '../../lib/socket.js';
-import { playNewOrderSound } from '../../lib/sound.js';
+import { playBillSound, playNewOrderSound, playWaiterSound } from '../../lib/sound.js';
 import { load, save } from '../../lib/storage.js';
 import { formatTime } from '../../lib/format.js';
 
@@ -76,7 +76,7 @@ export default function AdminLayout() {
     });
     // Mesa chamou o garçom ou pediu a conta
     s.on('waiter:call', (call) => {
-      if (soundRef.current) playNewOrderSound();
+      if (soundRef.current) (call.reason === 'conta' ? playBillSound : playWaiterSound)();
       setCalls((list) => (list.some((c) => c.id === call.id) ? list : [...list, call]));
     });
     s.on('waiter:resolved', (call) => setCalls((list) => list.filter((c) => c.id !== call.id)));
@@ -90,6 +90,16 @@ export default function AdminLayout() {
     });
     return () => s.close();
   }, [token, toast]);
+
+  // Enquanto tiver mesa esperando, repete o som a cada 30 s (no barulho do bar é fácil não ouvir)
+  useEffect(() => {
+    if (!calls.length) return undefined;
+    const id = setInterval(() => {
+      if (!soundRef.current) return;
+      (calls.some((c) => c.reason === 'garcom') ? playWaiterSound : playBillSound)();
+    }, 30000);
+    return () => clearInterval(id);
+  }, [calls]);
 
   // Zera o contador ao abrir a tela de pedidos com a aba visível
   useEffect(() => {
@@ -111,7 +121,13 @@ export default function AdminLayout() {
     const next = !soundOn;
     setSoundOn(next);
     save('barzinho:som', next);
-    if (next) playNewOrderSound();
+    if (next) {
+      // Ao ligar o som, toca os três avisos para a equipe reconhecer cada um
+      toast.show('Som ligado: pedido novo, chamar garçom e pedir a conta', { duration: 5000 });
+      playNewOrderSound();
+      setTimeout(playWaiterSound, 2000);
+      setTimeout(playBillSound, 4000);
+    }
   };
 
   const value = useMemo(() => ({ socket, connected, printer }), [socket, connected, printer]);
