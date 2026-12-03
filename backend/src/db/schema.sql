@@ -87,3 +87,10 @@ ALTER TABLE orders ADD CONSTRAINT orders_status_check
   CHECK (status IN ('recebido', 'em_preparo', 'pronto', 'entregue', 'cancelado'));
 -- Troca de senha invalida as sessões abertas em outros aparelhos
 ALTER TABLE admins ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- ===== Configurações do painel (ex.: envio automático do relatório) =====
+CREATE TABLE IF NOT EXISTS settings (
+  key        VARCHAR(60) PRIMARY KEY,
+  value      JSONB       NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
