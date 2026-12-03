@@ -1,12 +1,12 @@
 name: Baixar fotos do cardápio
 
-# Rodado manualmente: recebe uma lista "nome url" (uma por linha), baixa cada foto,
-# recorta em quadrado 640x640 e salva em backend/public/seed-images/fotos/<nome>.jpg.
+# Rodado manualmente: recebe a lista de fotos (veja scripts/fotos.py), baixa ou gera cada uma,
+# deixa em 640x640 e salva em backend/public/seed-images/fotos/<nome>.jpg.
 on:
   workflow_dispatch:
     inputs:
       fotos:
-        description: 'Uma foto por linha: "nome url"'
+        description: 'Uma foto por linha: "nome|fonte|consulta" (fonte: url, loja ou ia)'
         required: true
 
 permissions:
@@ -22,18 +22,7 @@ jobs:
       - name: Baixar e recortar
         env:
           FOTOS: ${{ inputs.fotos }}
-        run: |
-          mkdir -p backend/public/seed-images/fotos /tmp/fotos
-          printf '%s\n' "$FOTOS" | while read -r nome url; do
-            [ -z "$nome" ] && continue
-            case "$nome" in *[!a-z0-9-]*) echo "nome inválido: $nome"; continue;; esac
-            if curl -sfL --retry 3 --max-time 120 "$url" -o "/tmp/fotos/$nome.src"; then
-              convert "/tmp/fotos/$nome.src" -resize 640x640^ -gravity center -extent 640x640 \
-                -strip -quality 82 "backend/public/seed-images/fotos/$nome.jpg" && echo "ok $nome"
-            else
-              echo "falhou $nome"
-            fi
-          done
+        run: python3 scripts/fotos.py
       - name: Salvar no repositório
         run: |
           git config user.name "github-actions[bot]"
