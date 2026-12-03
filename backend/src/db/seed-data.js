@@ -4,6 +4,51 @@
 
 const img = (name) => `/seed-images/${name}.svg`;
 
+// Fotos ilustrativas por nome do item (as que ainda não têm foto ficam com a ilustração)
+const FOTOS = {
+  "Corona": "/seed-images/fotos/cerveja-corona.jpg",
+  "Corona Zero Álcool": "/seed-images/fotos/cerveja-corona-zero.jpg",
+  "Stella Artois": "/seed-images/fotos/cerveja-stella.jpg",
+  "Stella Pure Gold": "/seed-images/fotos/cerveja-stella-gold.jpg",
+  "Spaten": "/seed-images/fotos/cerveja-spaten.jpg",
+  "Original": "/seed-images/fotos/cerveja-original.jpg",
+  "Budweiser": "/seed-images/fotos/cerveja-budweiser.jpg",
+  "Budweiser Zero": "/seed-images/fotos/cerveja-budweiser-zero.jpg",
+  "Serramalte": "/seed-images/fotos/cerveja-serramalte.jpg",
+  "Duplo Malte": "/seed-images/fotos/cerveja-duplo-malte.jpg",
+  "Antarctica": "/seed-images/fotos/cerveja-antarctica.jpg",
+  "Brahma": "/seed-images/fotos/cerveja-brahma.jpg",
+  "Brahma Zero": "/seed-images/fotos/cerveja-brahma-zero.jpg",
+  "Caracu": "/seed-images/fotos/cerveja-caracu.jpg",
+  "Malzbier": "/seed-images/fotos/cerveja-malzbier.jpg",
+  "Torresmo": "/seed-images/fotos/torresmo.jpg",
+  "Refrigerante Lata 350 ml": "/seed-images/fotos/refri-lata.jpg",
+  "Pepsi Black ou Guaraná Antarctica Lata 350 ml": "/seed-images/fotos/refri-guarana-lata.jpg",
+  "Caçulinha": "/seed-images/fotos/caculinha.jpg",
+  "Mini Coca": "/seed-images/fotos/mini-coca.jpg",
+  "Refrigerante 600 ml": "/seed-images/fotos/refri-600.jpg",
+  "Refrigerante 1 L": "/seed-images/fotos/refri-1l.jpg",
+  "Pepsi 2 L": "/seed-images/fotos/pepsi-2l.jpg",
+  "Guaraná 2 L": "/seed-images/fotos/guarana-2l.jpg",
+  "Coca-Cola 2 L": "/seed-images/fotos/coca-2l.jpg",
+  "H2O 500 ml": "/seed-images/fotos/h2o.jpg",
+  "Gatorade": "/seed-images/fotos/gatorade.jpg",
+  "Água com Gás": "/seed-images/fotos/agua-gas.jpg",
+  "Água sem Gás": "/seed-images/fotos/agua.jpg",
+  "Água Tônica": "/seed-images/fotos/tonica.jpg",
+  "Energético Red Bull": "/seed-images/fotos/redbull.jpg",
+  "Energético Monster": "/seed-images/fotos/monster.jpg",
+  "Suco Kapo": "/seed-images/fotos/suco-kapo.jpg",
+  "Suco Del Valle Lata": "/seed-images/fotos/suco-del-valle-lata.jpg",
+  "Suco Naturel 900 ml": "/seed-images/fotos/naturel-900.jpg",
+  "Suco Naturel 1,5 L": "/seed-images/fotos/naturel-900.jpg",
+  "Skol Beats Lata": "/seed-images/fotos/skol-beats-lata.jpg",
+  "Skol Beats Long Neck": "/seed-images/fotos/skol-beats-ln.jpg",
+  "Skol Beats GT Lata": "/seed-images/fotos/skol-beats-gt-lata.jpg",
+  "Skol Beats GT Long Neck": "/seed-images/fotos/skol-beats-gt-ln.jpg"
+};
+
+
 export const categories = [
   { slug: 'cervejas', name: 'Cervejas' },
   { slug: 'porcoes', name: 'Porções' },
@@ -50,7 +95,7 @@ function beer(name, prices, extra = {}) {
 
 const beers = [
   beer('Corona', { g600: 18, lata: 9, longNeck: 11 }),
-  beer('Corona Cero', { longNeck: 11 }, { description: 'Corona sem álcool, bem gelada.' }),
+  beer('Corona Zero Álcool', { longNeck: 11 }, { description: 'Corona sem álcool, bem gelada.' }),
   beer('Stella Artois', { g600: 14, lata: 8, longNeck: 10 }),
   beer('Stella Pure Gold', { g600: 18, longNeck: 10 }),
   beer('Spaten', { g600: 19, lata: 7 }),
@@ -362,4 +407,6 @@ const drinks = [
   { name: 'Skol Beats GT Long Neck', shortDescription: 'Long neck.', price: 12 },
 ].map((item) => ({ category: 'drinks', image: img('lata'), ...item }));
 
-export const items = [...beers, ...porcoes, ...pratos, ...lanches, ...refrigerantes, ...sucos, ...drinks];
+export const items = [...beers, ...porcoes, ...pratos, ...lanches, ...refrigerantes, ...sucos, ...drinks].map((item) =>
+  FOTOS[item.name] ? { ...item, image: FOTOS[item.name] } : item,
+);
