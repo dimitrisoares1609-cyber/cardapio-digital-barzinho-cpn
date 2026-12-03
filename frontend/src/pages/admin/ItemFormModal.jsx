@@ -4,7 +4,7 @@ import Modal from '../../components/Modal.jsx';
 import ItemImage from '../../components/ItemImage.jsx';
 import Switch from '../../components/Switch.jsx';
 import { api, uploadImage } from '../../lib/api.js';
-import { slugify } from '../../lib/format.js';
+import { formatPrice, slugify } from '../../lib/format.js';
 
 const MAX_IMAGE_MB = 5;
 
@@ -104,7 +104,7 @@ function validate(form) {
   return errors;
 }
 
-function OptionsEditor({ options, errors, onChange }) {
+function OptionsEditor({ options, errors, onChange, basePrice }) {
   const updateGroup = (gi, patch) => onChange(options.map((g, i) => (i === gi ? { ...g, ...patch } : g)));
   const updateChoice = (gi, ci, patch) =>
     updateGroup(gi, { choices: options[gi].choices.map((c, i) => (i === ci ? { ...c, ...patch } : c)) });
@@ -113,7 +113,10 @@ function OptionsEditor({ options, errors, onChange }) {
     <div className="options-editor">
       <div className="options-editor__head">
         <span className="field__label">Opções do item</span>
-        <span className="muted">Tamanhos, sabores, adicionais... (opcional)</span>
+        <span className="muted">
+          Tamanhos, sabores, adicionais... (opcional). O valor de cada opção é um <b>acréscimo</b> que soma com o preço do item:
+          a opção mais barata fica com R$ 0,00.
+        </span>
       </div>
 
       {options.map((group, gi) => (
@@ -140,6 +143,15 @@ function OptionsEditor({ options, errors, onChange }) {
             </button>
           </div>
 
+          {group.required &&
+            group.type === 'single' &&
+            group.choices.length > 0 &&
+            group.choices.every((c) => c.priceDelta !== '' && parseMoney(c.priceDelta) > 0) && (
+              <p className="option-editor__warn">
+                Atenção: todas as opções têm acréscimo, então o cliente sempre paga o preço do item <b>mais</b> o valor da opção.
+                Se você digitou o preço cheio de cada tamanho, coloque o tamanho mais barato como preço do item e só a diferença nas opções.
+              </p>
+            )}
           <ul className="option-editor__choices">
             {group.choices.map((choice, ci) => (
               <li key={ci}>
@@ -161,6 +173,9 @@ function OptionsEditor({ options, errors, onChange }) {
                     inputMode="decimal"
                     aria-label="Acréscimo no preço"
                   />
+                </span>
+                <span className="option-final" aria-live="polite">
+                  {Number.isNaN(basePrice) ? '' : `= ${formatPrice(basePrice + (choice.priceDelta === '' ? 0 : parseMoney(choice.priceDelta) || 0))}`}
                 </span>
                 <button
                   type="button"
@@ -378,7 +393,12 @@ export default function ItemFormModal({ open, item, categories, defaultCategoryI
           <Switch checked={form.available} onChange={(available) => setForm((f) => ({ ...f, available }))} label="Disponível no cardápio" />
         </div>
 
-        <OptionsEditor options={form.options} errors={errors} onChange={(options) => setForm((f) => ({ ...f, options }))} />
+        <OptionsEditor
+          options={form.options}
+          errors={errors}
+          basePrice={parseMoney(form.price)}
+          onChange={(options) => setForm((f) => ({ ...f, options }))}
+        />
 
         {submitError && (
           <p className="form-error" role="alert">
