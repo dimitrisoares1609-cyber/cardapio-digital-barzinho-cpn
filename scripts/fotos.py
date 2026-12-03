@@ -32,13 +32,15 @@ def busca_loja(consulta):
     # consulta: "texto da busca;;palavras que o nome do produto precisa ter"
     q, _, chave = consulta.partition(';;')
     palavras = normalizar(chave or q).split()
+    fora = [w[1:] for w in palavras if w.startswith('-')]  # "-zero" = nome não pode ter "zero"
+    palavras = [w for w in palavras if not w.startswith('-')]
     for base in LOJAS:
         try:
             url = f'{base}/api/catalog_system/pub/products/search?ft={urllib.parse.quote(q)}&_from=0&_to=19'
             produtos = json.loads(get(url, 30))
             for p in produtos:
                 nome = normalizar(p['productName'])
-                if all(w in nome for w in palavras):
+                if all(w in nome for w in palavras) and not any(w in nome for w in fora):
                     return p['productName'], p['items'][0]['images'][0]['imageUrl'], base
             print(f'   {base}: nenhum com {palavras} entre {[x["productName"] for x in produtos[:5]]}')
         except Exception as e:  # tenta a próxima loja
