@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Printer, QrCode, ShieldCheck } from 'lucide-react';
+import { Download, Printer, QrCode, ShieldCheck } from 'lucide-react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { api } from '../../lib/api.js';
 import { load, save } from '../../lib/storage.js';
@@ -31,6 +31,51 @@ export default function TablesPage() {
   const [extras, setExtras] = useState(saved.extras);
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [zipping, setZipping] = useState(false);
+
+  // Arquivos para a gráfica: um SVG (vetor, não perde qualidade) e um PNG 3000 px por mesa, num ZIP
+  const downloadZip = async () => {
+    setZipping(true);
+    try {
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+      const opts = { errorCorrectionLevel: 'M', margin: 4, color: { dark: '#000000', light: '#ffffff' } };
+      const links = [];
+      for (const c of cards) {
+        const name = /^\d+$/.test(c.table) ? `mesa-${pad(c.table)}` : c.table.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        zip.file(`svg/${name}.svg`, await QRCode.toString(c.url, { ...opts, type: 'svg', width: 1000 }));
+        const png = await QRCode.toDataURL(c.url, { ...opts, width: 3000 });
+        zip.file(`png/${name}.png`, png.split(',')[1], { base64: true });
+        links.push(`${name}\t${c.url}`);
+      }
+      zip.file(
+        'LEIA-ME.txt',
+        [
+          'QR codes das mesas do Barzinho CPN',
+          '',
+          'svg/ = arquivo vetorial (melhor para a gráfica, aumenta sem perder qualidade)',
+          'png/ = imagem 3000 x 3000 px',
+          '',
+          'Cada mesa tem o seu QR. Não troque um pelo outro e não gere QR em outro site:',
+          'só estes deixam fazer pedido. Tamanho mínimo recomendado na plaquinha: 4 x 4 cm.',
+          'Mantenha a borda branca em volta do QR. Teste cada plaquinha com o celular antes de usar.',
+          '',
+          'Links de cada mesa:',
+          ...links,
+        ].join('\r\n'),
+      );
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `QR-codes-mesas-Barzinho-CPN.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) {
+      toast.show(err.message, { type: 'error' });
+    } finally {
+      setZipping(false);
+    }
+  };
 
   const generate = async () => {
     const tables = parseTables(count, extras);
@@ -68,6 +113,9 @@ export default function TablesPage() {
           <p className="muted">Plaquinhas para imprimir. Cada QR code é assinado: só com ele dá para fazer pedido daquela mesa.</p>
         </div>
         <div className="admin-page__tools">
+          <button type="button" className="btn btn--ghost" onClick={downloadZip} disabled={!cards.length || zipping}>
+            <Download size={18} /> {zipping ? 'Preparando...' : 'Baixar QRs para gráfica'}
+          </button>
           <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={!cards.length}>
             <Printer size={18} /> Imprimir plaquinhas
           </button>
