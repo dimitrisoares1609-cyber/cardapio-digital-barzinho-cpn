@@ -17,6 +17,7 @@ import { toPublicOrder } from '../services/orders.service.js';
  *  - menu:updated    (todos)               cardápio alterado pelo admin
  *  - waiter:call     (admins)              mesa chamou o garçom ou pediu a conta
  *  - waiter:resolved (admins)              chamado atendido
+ *  - bill:closed     (admins)              conta da mesa fechada
  */
 
 let io;
@@ -86,4 +87,8 @@ export function emitWaiterCall(call) {
 
 export function emitWaiterResolved(call) {
   io?.to('admins').emit('waiter:resolved', call);
+}
+
+export function emitBillClosed(info) {
+  io?.to('admins').emit('bill:closed', info);
 }

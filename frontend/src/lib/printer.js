@@ -157,3 +157,50 @@ export function printTest() {
     { reprint: false },
   );
 }
+
+/** Cupom da conta da mesa (itens somados de todos os pedidos, com o total a pagar). */
+export function printBill(bill) {
+  const { width } = getPrinterSettings();
+  const content = width - (width >= 80 ? 8 : 6);
+  const big = width >= 80 ? 22 : 18;
+  const items = bill.items
+    .map(
+      (i) => `
+      <div class="item">
+        <div class="row"><b>${i.quantity}x ${esc(i.name)}</b><span>${formatPrice(i.subtotal)}</span></div>
+        ${i.options.length ? `<div class="opt">${i.options.map((o) => `- ${esc(o)}`).join('<br>')}</div>` : ''}
+      </div>`,
+    )
+    .join('');
+  const html = `<!doctype html><html data-width="${width}"><head><meta charset="utf-8"><title>Conta mesa ${esc(bill.table)}</title><style>
+    @page { size: ${width}mm 200mm; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: ${width}mm; }
+    #r { padding: 2mm ${(width - content) / 2}mm 6mm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.25; }
+    .c { text-align: center; }
+    .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
+    .mesa { font-size: ${big + 8}px; font-weight: 900; margin: 1mm 0; }
+    .tag { font-size: 13px; font-weight: 700; border: 1px solid #000; display: inline-block; padding: 0 2mm; }
+    hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+    .item { margin-bottom: 1.4mm; }
+    .row { display: flex; justify-content: space-between; gap: 2mm; }
+    .row b { font-size: 13px; }
+    .row span { white-space: nowrap; }
+    .opt { padding-left: 4mm; font-size: 11px; }
+    .total { font-size: 18px; font-weight: 900; }
+    .small { font-size: 11px; }
+  </style></head><body><div id="r">
+    <div class="c brand">BARZINHO CPN</div>
+    <div class="c mesa">MESA ${esc(bill.table)}</div>
+    <div class="c"><span class="tag">CONTA</span></div>
+    <div class="c small" style="margin-top:1mm">${bill.orders.length} pedido(s) · ${formatDateTime(new Date().toISOString())}</div>
+    <hr>
+    ${items}
+    <hr>
+    <div class="row total"><span>TOTAL</span><span>${formatPrice(bill.total)}</span></div>
+    <div class="c small" style="margin-top:3mm">Obrigado pela preferência!</div>
+  </div></body></html>`;
+  queue = queue.then(() => printHtml(html));
+  return queue;
+}

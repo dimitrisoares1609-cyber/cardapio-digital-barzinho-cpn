@@ -104,3 +104,8 @@ CREATE TABLE IF NOT EXISTS waiter_calls (
   resolved_at  TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_waiter_calls_open ON waiter_calls(created_at) WHERE resolved_at IS NULL;
+
+-- ===== Conta da mesa =====
+-- Pedido com bill_closed_at preenchido já foi pago (conta fechada no painel)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS bill_closed_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_orders_open_bills ON orders(table_number) WHERE bill_closed_at IS NULL;

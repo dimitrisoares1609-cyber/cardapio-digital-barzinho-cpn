@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check } from 'lucide-react';
+import { BookOpen, KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check, ReceiptText } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -153,6 +153,9 @@ export default function AdminLayout() {
             <NavLink to="/admin/mesas" className="admin-nav__link">
               <QrCode size={18} /> Mesas
             </NavLink>
+            <NavLink to="/admin/contas" className="admin-nav__link">
+              <ReceiptText size={18} /> Contas
+            </NavLink>
             <NavLink to="/admin/relatorio" className="admin-nav__link">
               <BarChart3 size={18} /> Relatório
             </NavLink>
@@ -196,6 +199,11 @@ export default function AdminLayout() {
                   <b>Mesa {c.table}</b> {c.reason === 'conta' ? 'pediu a conta' : 'chamou o garçom'}
                   <small> às {formatTime(c.createdAt)}</small>
                 </span>
+                {c.reason === 'conta' && (
+                  <NavLink to={`/admin/contas?mesa=${encodeURIComponent(c.table)}`} className="btn btn--sm waiter-alert__link">
+                    <ReceiptText size={16} /> Ver conta
+                  </NavLink>
+                )}
                 <button
                   type="button"
                   className="btn btn--sm"

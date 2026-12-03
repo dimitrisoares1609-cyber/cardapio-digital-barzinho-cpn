@@ -16,6 +16,7 @@ import MenuAdminPage from './pages/admin/MenuAdminPage.jsx';
 import CategoriesPage from './pages/admin/CategoriesPage.jsx';
 import TablesPage from './pages/admin/TablesPage.jsx';
 import ReportPage from './pages/admin/ReportPage.jsx';
+import BillsPage from './pages/admin/BillsPage.jsx';
 
 function NotFound() {
   useTitle('Página não encontrada');
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="cardapio" element={<MenuAdminPage />} />
         <Route path="categorias" element={<CategoriesPage />} />
         <Route path="mesas" element={<TablesPage />} />
+        <Route path="contas" element={<BillsPage />} />
         <Route path="relatorio" element={<ReportPage />} />
       </Route>
 
