@@ -6,6 +6,7 @@ const img = (name) => `/seed-images/${name}.svg`;
 
 // Fotos ilustrativas por nome do item (as que ainda não têm foto ficam com a ilustração)
 const FOTOS = {
+  "Skol": "/seed-images/fotos/cerveja-skol.jpg",
   "Tilápia Recheada": "/seed-images/fotos/tilapia-recheada.jpg",
   "Filé Mignon": "/seed-images/fotos/file-mignon.jpg",
   "Tábua de Frios": "/seed-images/fotos/tabua-frios.jpg",

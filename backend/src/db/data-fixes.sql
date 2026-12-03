@@ -106,3 +106,7 @@ UPDATE menu_items m
   ('Almôndegas', '/seed-images/fotos/almondegas.jpg')
   ) AS f(name, url)
  WHERE m.name = f.name AND m.image_url LIKE '/seed-images/%.svg';
+
+-- Foto da Skol enviada pelo Dimitri (03/12/2026)
+UPDATE menu_items SET image_url = '/seed-images/fotos/cerveja-skol.jpg', updated_at = now()
+ WHERE name = 'Skol' AND image_url LIKE '/seed-images/%.svg';
