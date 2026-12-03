@@ -117,6 +117,8 @@ export const orderBody = z.object({
   ),
   notes: optionalText(300),
   tableToken: z.string().trim().max(64).optional().nullable(),
+  // Código gerado no celular para cada envio: se a internet cair e o cliente tentar de novo, não duplica o pedido
+  clientRef: z.string().uuid().optional().nullable(),
   items: z
     .array(
       z.object({

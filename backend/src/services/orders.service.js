@@ -124,7 +124,10 @@ export function toPublicOrder(order) {
 }
 
 const PERIOD_SQL = {
-  today: "o.created_at >= date_trunc('day', now())",
+  // "Hoje" = dia do bar (6h às 6h, horário de Brasília) + pedidos ainda em aberto das últimas 24h.
+  // O banco roda em UTC: sem o fuso, o dia virava às 21h e os pedidos da noite sumiam do painel.
+  today: `(((o.created_at AT TIME ZONE 'America/Sao_Paulo') - interval '6 hours')::date = ((now() AT TIME ZONE 'America/Sao_Paulo') - interval '6 hours')::date
+          OR (o.status IN ('recebido', 'em_preparo', 'pronto') AND o.created_at > now() - interval '24 hours'))`,
   '7d': "o.created_at >= now() - interval '7 days'",
   '30d': "o.created_at >= now() - interval '30 days'",
   all: 'TRUE',
@@ -145,11 +148,21 @@ export async function listOrders({ status = [], period = 'today', limit = 200 } 
   return hydrate(rows);
 }
 
+async function findByClientRef(clientRef) {
+  if (!clientRef) return null;
+  const { rows } = await query('SELECT id FROM orders WHERE client_ref = $1', [clientRef]);
+  return rows[0] ? getOrderById(rows[0].id) : null;
+}
+
+/** Cria o pedido. Devolve { order, created }: created = false quando é um reenvio do mesmo pedido. */
 export async function createOrder(input) {
   // Só aceita pedido de quem leu a plaquinha oficial da mesa (QR assinado)
   if (config.tables.required && !isValidTableToken(input.tableNumber, input.tableToken)) {
     throw new HttpError(403, 'TABLE_QR_REQUIRED', 'Para fazer o pedido, aponte a câmera do celular para o QR code da sua mesa.');
   }
+  const repeated = await findByClientRef(input.clientRef);
+  if (repeated) return { order: repeated, created: false };
+
   const ids = [...new Set(input.items.map((i) => i.itemId))];
   // Item de categoria oculta também não pode ser pedido
   const { rows: menuRows } = await query(
@@ -180,11 +193,26 @@ export async function createOrder(input) {
 
   const total = round(lines.reduce((sum, l) => sum + l.subtotal, 0));
 
-  const orderId = await withTransaction(async (db) => {
+  let orderId;
+  try {
+    orderId = await insertOrder(input, lines, total);
+  } catch (err) {
+    // Dois envios iguais ao mesmo tempo: o segundo bate no índice único e devolve o primeiro
+    if (err.code === '23505' && input.clientRef) {
+      const first = await findByClientRef(input.clientRef);
+      if (first) return { order: first, created: false };
+    }
+    throw err;
+  }
+  return { order: await getOrderById(orderId), created: true };
+}
+
+function insertOrder(input, lines, total) {
+  return withTransaction(async (db) => {
     const { rows } = await db.query(
-      `INSERT INTO orders (tracking_code, customer_name, table_number, notes, total)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [randomUUID(), input.customerName, input.tableNumber, input.notes, total],
+      `INSERT INTO orders (tracking_code, customer_name, table_number, notes, total, client_ref)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [randomUUID(), input.customerName, input.tableNumber, input.notes, total, input.clientRef || null],
     );
     const id = rows[0].id;
 
@@ -203,8 +231,6 @@ export async function createOrder(input) {
     );
     return id;
   });
-
-  return getOrderById(orderId);
 }
 
 export async function updateOrderStatus(id, status, admin) {

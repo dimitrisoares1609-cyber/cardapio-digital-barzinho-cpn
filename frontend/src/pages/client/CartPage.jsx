@@ -15,6 +15,13 @@ import { load, save } from '../../lib/storage.js';
 
 export const MY_ORDERS_KEY = 'barzinho:meus-pedidos';
 
+const newRef = () =>
+  globalThis.crypto?.randomUUID?.() ??
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+
 function validate({ name, table }) {
   const errors = {};
   if (name.trim().length < 2) errors.customerName = 'Informe seu nome';
@@ -39,6 +46,14 @@ export default function CartPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [sending, setSending] = useState(false);
+
+  // Um código por versão do pedido: se a internet cair no envio e o cliente tocar de novo,
+  // o servidor reconhece o reenvio e não cria pedido duplicado. Mudou o pedido, muda o código.
+  const clientRef = useMemo(
+    () => newRef(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [JSON.stringify(lines.map((l) => [l.key, l.quantity])), notes, customer.name, customer.table],
+  );
 
   // Confere o carrinho com o cardápio atual: itens que saíram ou ficaram indisponíveis
   const unavailable = useMemo(() => {
@@ -79,19 +94,29 @@ export default function CartPage() {
 
     setSending(true);
     try {
-      const { order } = await api('/api/orders', {
-        method: 'POST',
-        body: {
+      // Internet do bar oscilou? tenta de novo sozinho (o clientRef impede pedido duplicado)
+      const send = (body) => api('/api/orders', { method: 'POST', body });
+      const sendWithRetry = async (body) => {
+        try {
+          return await send(body);
+        } catch (err) {
+          if (err.status !== 0) throw err;
+          await new Promise((r) => setTimeout(r, 2500));
+          return send(body);
+        }
+      };
+      const { order } = await sendWithRetry({
           customerName: customer.name.trim(),
           tableNumber: customer.table.trim(),
           tableToken: customer.tableToken || null,
+          clientRef,
           notes: notes.trim() || null,
           items: lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, options: l.options, notes: l.notes || null })),
-        },
       });
 
       const history = load(MY_ORDERS_KEY, []);
-      save(MY_ORDERS_KEY, [{ code: order.trackingCode, number: order.number, total: order.total, createdAt: order.createdAt }, ...history].slice(0, 20));
+      const entry = { code: order.trackingCode, number: order.number, total: order.total, createdAt: order.createdAt, table: order.tableNumber };
+      save(MY_ORDERS_KEY, [entry, ...history.filter((h) => h.code !== order.trackingCode)].slice(0, 20));
       clear();
       navigate(`/pedido/${order.trackingCode}`, { replace: true, state: { justCreated: true } });
     } catch (err) {

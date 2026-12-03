@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check, ReceiptText } from 'lucide-react';
+import { KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check, ReceiptText } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { API_URL, api } from '../../lib/api.js';
+import { api } from '../../lib/api.js';
 import { getPrinterSettings, printOrder, wasPrinted } from '../../lib/printer.js';
 import PrinterSettingsModal from './PrinterSettingsModal.jsx';
 import ChangePasswordModal from './ChangePasswordModal.jsx';
@@ -28,6 +28,22 @@ export default function AdminLayout() {
   const [connected, setConnected] = useState(false);
   const [soundOn, setSoundOn] = useState(() => load('barzinho:som', true));
   const [unseen, setUnseen] = useState(0);
+  const [showAllCalls, setShowAllCalls] = useState(false);
+  // No celular o menu passa da tela: esmaece a ponta enquanto tiver opções escondidas
+  const navRef = useRef(null);
+  const [navMore, setNavMore] = useState(false);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return undefined;
+    const check = () => setNavMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      el.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, []);
   const [printer, setPrinter] = useState(getPrinterSettings);
   const [printerOpen, setPrinterOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -139,29 +155,26 @@ export default function AdminLayout() {
           <div className="admin-header__brand">
             <Brand size="sm" subtitle="Painel" />
           </div>
-          <nav className="admin-nav" aria-label="Painel">
+          <nav className={`admin-nav ${navMore ? 'admin-nav--more' : ''}`} aria-label="Painel" ref={navRef}>
             <NavLink to="/admin" end className="admin-nav__link">
               <ListOrdered size={18} /> Pedidos
               {unseen > 0 && <span className="admin-nav__badge">{unseen}</span>}
             </NavLink>
-            <NavLink to="/admin/cardapio" className="admin-nav__link">
-              <LayoutGrid size={18} /> Cardápio
-            </NavLink>
-            <NavLink to="/admin/categorias" className="admin-nav__link">
-              <Tags size={18} /> Categorias
-            </NavLink>
-            <NavLink to="/admin/mesas" className="admin-nav__link">
-              <QrCode size={18} /> Mesas
-            </NavLink>
             <NavLink to="/admin/contas" className="admin-nav__link">
               <ReceiptText size={18} /> Contas
+            </NavLink>
+            <NavLink to="/admin/cardapio" className="admin-nav__link">
+              <LayoutGrid size={18} /> Cardápio
             </NavLink>
             <NavLink to="/admin/relatorio" className="admin-nav__link">
               <BarChart3 size={18} /> Relatório
             </NavLink>
-            <a href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer" className="admin-nav__link">
-              <BookOpen size={18} /> API
-            </a>
+            <NavLink to="/admin/mesas" className="admin-nav__link">
+              <QrCode size={18} /> Mesas
+            </NavLink>
+            <NavLink to="/admin/categorias" className="admin-nav__link">
+              <Tags size={18} /> Categorias
+            </NavLink>
           </nav>
           <div className="admin-header__right">
             <span className={`live ${connected ? 'live--on' : ''}`} title={connected ? 'Recebendo pedidos em tempo real' : 'Sem conexão em tempo real'}>
@@ -192,7 +205,7 @@ export default function AdminLayout() {
         </header>
         {calls.length > 0 && (
           <div className="waiter-alerts" role="status" aria-live="polite">
-            {calls.map((c) => (
+            {(showAllCalls ? calls : calls.slice(0, 2)).map((c) => (
               <div key={c.id} className={`waiter-alert waiter-alert--${c.reason}`}>
                 <BellRing size={20} aria-hidden="true" />
                 <span>
@@ -216,6 +229,11 @@ export default function AdminLayout() {
                 </button>
               </div>
             ))}
+            {calls.length > 2 && (
+              <button type="button" className="waiter-alerts__more" onClick={() => setShowAllCalls((v) => !v)}>
+                {showAllCalls ? 'Mostrar menos' : `+ ${calls.length - 2} ${calls.length - 2 === 1 ? 'chamado' : 'chamados'} · ver todos`}
+              </button>
+            )}
           </div>
         )}
         <main className="admin-main">

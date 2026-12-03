@@ -20,9 +20,9 @@ const createLimiter = rateLimit({
 
 // Cliente envia o pedido (RF004)
 router.post('/', createLimiter, validate(orderBody), async (req, res) => {
-  const order = await orders.createOrder(req.valid.body);
-  emitOrderCreated(order);
-  res.status(201).json({ order: orders.toPublicOrder(order) });
+  const { order, created } = await orders.createOrder(req.valid.body);
+  if (created) emitOrderCreated(order);
+  res.status(created ? 201 : 200).json({ order: orders.toPublicOrder(order) });
 });
 
 // Cliente acompanha o pedido pelo código recebido na confirmação

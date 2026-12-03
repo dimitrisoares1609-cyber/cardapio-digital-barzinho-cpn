@@ -109,3 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_waiter_calls_open ON waiter_calls(created_at) WHE
 -- Pedido com bill_closed_at preenchido já foi pago (conta fechada no painel)
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS bill_closed_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_orders_open_bills ON orders(table_number) WHERE bill_closed_at IS NULL;
+
+-- Evita pedido duplicado quando o celular reenvia depois de a internet cair
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS client_ref UUID;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_client_ref ON orders(client_ref) WHERE client_ref IS NOT NULL;

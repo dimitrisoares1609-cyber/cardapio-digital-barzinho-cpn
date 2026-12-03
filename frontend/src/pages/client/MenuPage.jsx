@@ -91,6 +91,21 @@ export default function MenuPage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const tabsRef = useRef(null);
+  const [tabsEdge, setTabsEdge] = useState({ left: false, right: false });
+
+  // Sombra nas pontas da barra de categorias quando tem mais abas escondidas pro lado
+  const updateTabsEdge = () => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setTabsEdge((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  };
+  useEffect(() => {
+    updateTabsEdge();
+    window.addEventListener('resize', updateTabsEdge);
+    return () => window.removeEventListener('resize', updateTabsEdge);
+  });
 
   const activeSlug = params.get('categoria') || categories[0]?.slug;
   const openItemId = Number(params.get('item')) || null;
@@ -179,7 +194,13 @@ export default function MenuPage() {
           )}
         </label>
 
-        <div className="tabs" role="tablist" aria-label="Categorias" ref={tabsRef}>
+        <div
+          className={`tabs ${tabsEdge.left ? 'tabs--more-left' : ''} ${tabsEdge.right ? 'tabs--more-right' : ''}`}
+          role="tablist"
+          aria-label="Categorias"
+          ref={tabsRef}
+          onScroll={updateTabsEdge}
+        >
           {categories.map((c, index) => (
             <button
               key={c.id}

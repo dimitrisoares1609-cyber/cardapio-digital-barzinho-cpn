@@ -149,7 +149,16 @@ export default function MenuAdminPage() {
                     <p className="admin-item__name">{item.name}</p>
                     <p className="admin-item__desc">{item.shortDescription || '—'}</p>
                     {item.options.length > 0 && (
-                      <p className="admin-item__opts">{item.options.map((g) => `${g.name}: ${g.choices.length}`).join(' · ')}</p>
+                      <p className="admin-item__opts">
+                        {item.options
+                          .map((g) =>
+                            g.required && g.type === 'single' && g.choices.some((c) => Number(c.priceDelta) > 0)
+                              ? // Tamanhos: mostra o preço final de cada um, do jeito que o cliente vê
+                                g.choices.map((c) => `${c.name} ${formatPrice(Number(item.price) + Number(c.priceDelta || 0))}`).join(' · ')
+                              : `${g.name}: ${g.choices.length} ${g.choices.length === 1 ? 'opção' : 'opções'}`,
+                          )
+                          .join(' · ')}
+                      </p>
                     )}
                   </div>
                   <span className="admin-item__price">

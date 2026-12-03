@@ -18,7 +18,7 @@ const PERIODS = [
 
 const createdInPeriod = (order, period) => {
   const created = new Date(order.createdAt);
-  if (period === 'today') return created.toDateString() === new Date().toDateString();
+  if (period === 'today') return Date.now() - created < 24 * 36e5; // pedido novo chegando ao vivo sempre entra
   if (period === '7d') return Date.now() - created < 7 * 864e5;
   if (period === '30d') return Date.now() - created < 30 * 864e5;
   return true;

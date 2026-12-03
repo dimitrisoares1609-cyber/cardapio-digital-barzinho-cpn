@@ -26,7 +26,7 @@ function parseTables(count, extras) {
  */
 export default function TablesPage() {
   const toast = useToast();
-  const saved = load(KEY, { count: 12, extras: '' });
+  const saved = load(KEY, { count: 15, extras: '' });
   const [count, setCount] = useState(saved.count);
   const [extras, setExtras] = useState(saved.extras);
   const [cards, setCards] = useState([]);

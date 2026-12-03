@@ -11,11 +11,11 @@ import { api } from '../../lib/api.js';
 import { formatPrice } from '../../lib/format.js';
 import { hasPriceVariation, missingRequired, selectedChoices, startingPrice, unitPrice } from '../../lib/pricing.js';
 
-// Grupos obrigatórios com uma única opção já vêm marcados
+// Grupos obrigatórios com uma única opção já vêm marcados (o cliente não precisa tocar nela)
 function defaultSelection(item) {
   const selected = {};
   for (const g of item.options ?? []) {
-    if (g.required && g.type === 'single' && g.choices.length === 1) selected[g.id] = g.choices[0].id;
+    if (g.required && g.choices.length === 1) selected[g.id] = g.type === 'multiple' ? [g.choices[0].id] : g.choices[0].id;
   }
   return selected;
 }

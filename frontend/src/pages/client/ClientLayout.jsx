@@ -38,6 +38,8 @@ export default function ClientLayout() {
   }, [count]);
 
   const onMenu = location.pathname === '/';
+  // Mesa e "Chamar garçom" também aparecem enquanto o cliente acompanha o pedido
+  const showTableBar = onMenu || location.pathname.startsWith('/pedido/') || location.pathname === '/meus-pedidos';
   // O selo da mesa só aparece depois de ler o QR code da plaquinha
   const hasQr = !!customer.table && !!customer.tableToken && Date.now() - (customer.tableAt || 0) < TABLE_QR_TTL;
   const showCartBar = count > 0 && onMenu;
@@ -59,7 +61,7 @@ export default function ClientLayout() {
             </Link>
           </nav>
         </div>
-        {hasQr && onMenu && (
+        {hasQr && showTableBar && (
           <div className="table-bar">
             <div className="table-chip">Mesa {customer.table}</div>
             <WaiterButton table={customer.table} token={customer.tableToken} />

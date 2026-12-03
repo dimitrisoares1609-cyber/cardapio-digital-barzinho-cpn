@@ -23,6 +23,10 @@ export default function MyOrdersPage() {
     });
   }, [orders]);
 
+  // Soma dos pedidos das últimas 12 horas (a noite de hoje), sem os cancelados
+  const tonight = orders.filter((o) => Date.now() - new Date(o.createdAt) < 12 * 36e5 && statuses[o.code] !== 'cancelado');
+  const tonightTotal = tonight.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
   return (
     <div className="page">
       <div className="page__top">
@@ -37,6 +41,18 @@ export default function MyOrdersPage() {
           Os pedidos feitos neste celular aparecem aqui.
         </EmptyState>
       ) : (
+        <>
+        {tonight.length > 0 && (
+          <div className="my-orders-total">
+            <span>
+              Você pediu hoje
+              <small>
+                {tonight.length} {tonight.length === 1 ? 'pedido' : 'pedidos'} deste celular · pague no caixa
+              </small>
+            </span>
+            <strong>{formatPrice(tonightTotal)}</strong>
+          </div>
+        )}
         <ul className="my-orders">
           {orders.map((o) => (
             <li key={o.code}>
@@ -52,6 +68,7 @@ export default function MyOrdersPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
     </div>
   );
