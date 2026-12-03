@@ -75,3 +75,34 @@ UPDATE menu_items m
 
 -- "Corona Cero" é a Corona sem álcool: nome mais claro para o cliente
 UPDATE menu_items SET name = 'Corona Zero Álcool', updated_at = now() WHERE name = 'Corona Cero';
+
+-- Fotos ilustrativas das porções (03/12/2026), mesma regra: só troca quem ainda está com a ilustração .svg
+UPDATE menu_items m
+   SET image_url = f.url, updated_at = now()
+  FROM (VALUES
+  ('Tilápia Recheada', '/seed-images/fotos/tilapia-recheada.jpg'),
+  ('Filé Mignon', '/seed-images/fotos/file-mignon.jpg'),
+  ('Tábua de Frios', '/seed-images/fotos/tabua-frios.jpg'),
+  ('Trio Mineiro', '/seed-images/fotos/trio-mineiro.jpg'),
+  ('Carne de Panela com Mandioca', '/seed-images/fotos/carne-panela.jpg'),
+  ('Filé de Tilápia', '/seed-images/fotos/file-tilapia.jpg'),
+  ('Torresmo com Mandioca', '/seed-images/fotos/torresmo-mandioca.jpg'),
+  ('Batata Chips', '/seed-images/fotos/batata-chips.jpg'),
+  ('Batata Simples', '/seed-images/fotos/batata-frita.jpg'),
+  ('Batata com Queijo', '/seed-images/fotos/batata-queijo.jpg'),
+  ('Batata Completa', '/seed-images/fotos/batata-completa.jpg'),
+  ('Camarão', '/seed-images/fotos/camarao.jpg'),
+  ('Bolinho', '/seed-images/fotos/bolinho.jpg'),
+  ('Frango Acebolado', '/seed-images/fotos/frango-acebolado.jpg'),
+  ('Lombo Acebolado', '/seed-images/fotos/lombo-acebolado.jpg'),
+  ('Frango à Passarinho', '/seed-images/fotos/frango-passarinho.jpg'),
+  ('Pastelzinho', '/seed-images/fotos/pastelzinho.jpg'),
+  ('Joelho de Porco', '/seed-images/fotos/joelho-porco.jpg'),
+  ('Tropeiro', '/seed-images/fotos/tropeiro.jpg'),
+  ('Moela', '/seed-images/fotos/moela.jpg'),
+  ('Calabresa Acebolada', '/seed-images/fotos/calabresa.jpg'),
+  ('Pé de Porco', '/seed-images/fotos/pe-porco.jpg'),
+  ('Mandioca Frita', '/seed-images/fotos/mandioca-frita.jpg'),
+  ('Almôndegas', '/seed-images/fotos/almondegas.jpg')
+  ) AS f(name, url)
+ WHERE m.name = f.name AND m.image_url LIKE '/seed-images/%.svg';
