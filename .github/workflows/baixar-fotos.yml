@@ -1,0 +1,43 @@
+name: Baixar fotos do cardápio
+
+# Rodado manualmente: recebe uma lista "nome url" (uma por linha), baixa cada foto,
+# recorta em quadrado 640x640 e salva em backend/public/seed-images/fotos/<nome>.jpg.
+on:
+  workflow_dispatch:
+    inputs:
+      fotos:
+        description: 'Uma foto por linha: "nome url"'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+      - name: Baixar e recortar
+        env:
+          FOTOS: ${{ inputs.fotos }}
+        run: |
+          mkdir -p backend/public/seed-images/fotos /tmp/fotos
+          printf '%s\n' "$FOTOS" | while read -r nome url; do
+            [ -z "$nome" ] && continue
+            case "$nome" in *[!a-z0-9-]*) echo "nome inválido: $nome"; continue;; esac
+            if curl -sfL --retry 3 --max-time 120 "$url" -o "/tmp/fotos/$nome.src"; then
+              convert "/tmp/fotos/$nome.src" -resize 640x640^ -gravity center -extent 640x640 \
+                -strip -quality 82 "backend/public/seed-images/fotos/$nome.jpg" && echo "ok $nome"
+            else
+              echo "falhou $nome"
+            fi
+          done
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/public/seed-images/fotos
+          git diff --cached --quiet || git commit -m "Fotos ilustrativas do cardápio"
+          git push
