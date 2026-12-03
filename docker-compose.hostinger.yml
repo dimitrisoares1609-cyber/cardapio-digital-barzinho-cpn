@@ -80,6 +80,32 @@ services:
       - uploads:/app/uploads
       - secrets:/secrets:ro
 
+  # Cópia diária do banco (pedidos, cardápio, configurações). Guarda os últimos 14 dias no volume "backups",
+  # além do backup semanal da própria Hostinger. Para restaurar: pg_restore -d cardapio /backups/<arquivo>.dump
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - backups:/backups
+      - secrets:/secrets:ro
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          arquivo="/backups/cardapio-$$(date +%Y-%m-%d).dump"
+          if PGPASSWORD="$$(cat /secrets/pg)" pg_dump -h db -U postgres -Fc cardapio > "$$arquivo.tmp"; then
+            mv "$$arquivo.tmp" "$$arquivo" && echo "backup ok: $$arquivo"
+          else
+            rm -f "$$arquivo.tmp"; echo "backup falhou"
+          fi
+          find /backups -name 'cardapio-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+
   web:
     image: ghcr.io/dimitrisoares1609-cyber/barcpn-web:latest
     pull_policy: always
@@ -112,6 +138,7 @@ configs:
       }
 
 volumes:
+  backups:
   pgdata:
   uploads:
   secrets:
