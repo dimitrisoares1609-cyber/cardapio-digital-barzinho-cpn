@@ -11,9 +11,8 @@ import json, os, zlib, subprocess, sys, time, urllib.parse, urllib.request
 
 OUT = 'backend/public/seed-images/fotos'
 LOJAS = [
-    'https://mercado.carrefour.com.br',
-    'https://www.superkoch.com.br',
     'https://www.savegnago.com.br',
+    'https://mercado.carrefour.com.br',
 ]
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36'}
 
@@ -24,14 +23,24 @@ def get(url, timeout=150):
         return r.read()
 
 
-def busca_loja(q):
+def normalizar(t):
+    import unicodedata
+    return unicodedata.normalize('NFKD', t.lower()).encode('ascii', 'ignore').decode()
+
+
+def busca_loja(consulta):
+    # consulta: "texto da busca;;palavras que o nome do produto precisa ter"
+    q, _, chave = consulta.partition(';;')
+    palavras = normalizar(chave or q).split()
     for base in LOJAS:
         try:
-            url = f'{base}/api/catalog_system/pub/products/search?ft={urllib.parse.quote(q)}&_from=0&_to=2'
+            url = f'{base}/api/catalog_system/pub/products/search?ft={urllib.parse.quote(q)}&_from=0&_to=19'
             produtos = json.loads(get(url, 30))
             for p in produtos:
-                img = p['items'][0]['images'][0]['imageUrl']
-                return p['productName'], img, base
+                nome = normalizar(p['productName'])
+                if all(w in nome for w in palavras):
+                    return p['productName'], p['items'][0]['images'][0]['imageUrl'], base
+            print(f'   {base}: nenhum com {palavras} entre {[x["productName"] for x in produtos[:5]]}')
         except Exception as e:  # tenta a próxima loja
             print(f'   {base}: {e}')
     return None, None, None
