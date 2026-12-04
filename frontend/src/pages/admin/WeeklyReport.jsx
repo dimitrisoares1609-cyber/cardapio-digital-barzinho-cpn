@@ -137,6 +137,16 @@ export default function WeeklyReport() {
             </div>
           </div>
 
+          {report.pedidos === 0 && (
+            <section className="report-card report-empty">
+              <h3>Nenhum pedido pelo cardápio nesses 7 dias</h3>
+              <p className="muted">
+                Quando os clientes começarem a pedir pelo QR da mesa, aqui aparecem o melhor dia, as bebidas e comidas que mais saem
+                (pra lista de compras) e o que quase não sai do cardápio.
+              </p>
+            </section>
+          )}
+
           {report.pedidos > 0 && (
             <>
               <div className="report-grid">

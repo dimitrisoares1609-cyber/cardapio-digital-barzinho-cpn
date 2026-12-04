@@ -244,8 +244,12 @@ export async function weeklyReport(ate = businessDate()) {
   });
   const abertos = porDia.filter((d) => d.pedidos > 0);
   const ordenados = [...abertos].sort((a, b) => b.faturamento - a.faturamento);
+  // Sem pedido na semana não tem comparação nem "quase não sai" (seria o cardápio inteiro)
+  const semPedidos = semana.pedidos === 0;
   const variacao =
-    anterior.faturamento > 0 ? Math.round(((semana.faturamento - anterior.faturamento) / anterior.faturamento) * 100) : null;
+    !semPedidos && anterior.faturamento > 0
+      ? Math.round(((semana.faturamento - anterior.faturamento) / anterior.faturamento) * 100)
+      : null;
 
   const report = {
     de,
@@ -264,7 +268,7 @@ export async function weeklyReport(ate = businessDate()) {
     bebidas: vendidos.rows.filter((v) => v.bebida).slice(0, 10),
     comidas: vendidos.rows.filter((v) => !v.bebida).slice(0, 10),
     porCategoria: categorias.rows,
-    quaseNaoSai: parados.rows,
+    quaseNaoSai: semPedidos ? [] : parados.rows,
     // Com pouco movimento registrado, "não saiu" pode ser só falta de dados
     poucosDados: semana.pedidos < 30,
   };

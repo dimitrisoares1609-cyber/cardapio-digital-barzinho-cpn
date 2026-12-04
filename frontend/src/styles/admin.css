@@ -1043,3 +1043,5 @@
 
 /* Login: subtítulo dourado sobre o cartão claro precisa de mais contraste */
 .login__card .brand__subtitle { color: var(--gold-text); }
+.report-empty { margin-bottom: 16px; }
+.report-empty p { margin: 0; }
