@@ -57,6 +57,14 @@ router.post('/password', requireAuth, loginLimiter, validate(passwordBody), asyn
   res.json({ token: signToken(admin), admin: { id: admin.id, name: admin.name, email: admin.email } });
 });
 
+// Renova o login de quem está usando o painel: a tela aberta no bar não cai no meio do expediente.
+// Aparelho largado sem uso continua expirando sozinho (12h depois do último uso).
+router.post('/refresh', requireAuth, async (req, res) => {
+  const { rows } = await query('SELECT id, name, email FROM admins WHERE id = $1', [req.admin.id]);
+  if (!rows[0]) throw new HttpError(401, 'UNAUTHORIZED', 'Sessão inválida');
+  res.json({ token: signToken(rows[0]), admin: rows[0] });
+});
+
 router.get('/me', requireAuth, (req, res) => {
   const { id, name, email, exp } = req.admin;
   res.json({ admin: { id, name, email }, expiresAt: new Date(exp * 1000).toISOString() });

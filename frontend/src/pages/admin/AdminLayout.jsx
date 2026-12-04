@@ -1,3 +1,4 @@
+import '../../styles/admin.css';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { KeyRound, LayoutGrid, ListOrdered, LogOut, Printer, QrCode, Tags, Volume2, VolumeX, BarChart3, BellRing, Check, ReceiptText } from 'lucide-react';

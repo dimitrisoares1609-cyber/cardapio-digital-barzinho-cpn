@@ -382,7 +382,7 @@
 }
 
 .item-sheet__category {
-  color: var(--gold-700);
+  color: var(--gold-text);
   font-weight: 800;
   font-size: 0.8rem;
   text-transform: uppercase;

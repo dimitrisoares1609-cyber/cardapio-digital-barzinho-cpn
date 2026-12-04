@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { MapPinOff } from 'lucide-react';
 import EmptyState from './components/EmptyState.jsx';
@@ -9,14 +10,18 @@ import MenuPage from './pages/client/MenuPage.jsx';
 import CartPage from './pages/client/CartPage.jsx';
 import OrderTrackingPage from './pages/client/OrderTrackingPage.jsx';
 import MyOrdersPage from './pages/client/MyOrdersPage.jsx';
-import LoginPage from './pages/admin/LoginPage.jsx';
-import AdminLayout from './pages/admin/AdminLayout.jsx';
-import OrdersPage from './pages/admin/OrdersPage.jsx';
-import MenuAdminPage from './pages/admin/MenuAdminPage.jsx';
-import CategoriesPage from './pages/admin/CategoriesPage.jsx';
-import TablesPage from './pages/admin/TablesPage.jsx';
-import ReportPage from './pages/admin/ReportPage.jsx';
-import BillsPage from './pages/admin/BillsPage.jsx';
+// O painel só é baixado por quem entra em /admin: o cliente no celular carrega um site bem menor
+const LoginPage = lazy(() => import('./pages/admin/LoginPage.jsx'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
+const OrdersPage = lazy(() => import('./pages/admin/OrdersPage.jsx'));
+const MenuAdminPage = lazy(() => import('./pages/admin/MenuAdminPage.jsx'));
+const CategoriesPage = lazy(() => import('./pages/admin/CategoriesPage.jsx'));
+const TablesPage = lazy(() => import('./pages/admin/TablesPage.jsx'));
+const ReportPage = lazy(() => import('./pages/admin/ReportPage.jsx'));
+const BillsPage = lazy(() => import('./pages/admin/BillsPage.jsx'));
+
+const AdminLoading = () => <p className="admin-loading">Carregando o painel...</p>;
+const admin = (el) => <Suspense fallback={<AdminLoading />}>{el}</Suspense>;
 
 function NotFound() {
   useTitle('Página não encontrada');
@@ -57,21 +62,21 @@ export default function App() {
       </Route>
 
       {/* Módulo administração */}
-      <Route path="admin/login" element={<LoginPage />} />
+      <Route path="admin/login" element={admin(<LoginPage />)} />
       <Route
         path="admin"
         element={
           <ProtectedRoute>
-            <AdminLayout />
+            {admin(<AdminLayout />)}
           </ProtectedRoute>
         }
       >
-        <Route index element={<OrdersPage />} />
-        <Route path="cardapio" element={<MenuAdminPage />} />
-        <Route path="categorias" element={<CategoriesPage />} />
-        <Route path="mesas" element={<TablesPage />} />
-        <Route path="contas" element={<BillsPage />} />
-        <Route path="relatorio" element={<ReportPage />} />
+        <Route index element={admin(<OrdersPage />)} />
+        <Route path="cardapio" element={admin(<MenuAdminPage />)} />
+        <Route path="categorias" element={admin(<CategoriesPage />)} />
+        <Route path="mesas" element={admin(<TablesPage />)} />
+        <Route path="contas" element={admin(<BillsPage />)} />
+        <Route path="relatorio" element={admin(<ReportPage />)} />
       </Route>
 
     </Routes>

@@ -38,12 +38,12 @@ export default function Modal({ open, onClose, title, children, footer, variant 
         tabIndex={-1}
       >
         {title && (
-          <header className="modal__header">
+          <div className="modal__header">
             <h2 id={labelledBy}>{title}</h2>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
               <X size={20} />
             </button>
-          </header>
+          </div>
         )}
         <div className="modal__body">{children}</div>
         {footer && <footer className="modal__footer">{footer}</footer>}

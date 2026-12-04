@@ -62,6 +62,32 @@ export function AuthProvider({ children }) {
     return () => clearTimeout(timer);
   }, [session, logout]);
 
+  // Painel aberto renova o login sozinho (a cada ~1h de uso), para não cair no meio do movimento
+  useEffect(() => {
+    if (!session) return undefined;
+    const issuedAt = (() => {
+      try {
+        return JSON.parse(atob(session.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat * 1000;
+      } catch {
+        return 0;
+      }
+    })();
+    const renew = () => {
+      if (document.visibilityState === 'hidden' && Date.now() - issuedAt < 6 * 36e5) return;
+      if (Date.now() - issuedAt < 36e5) return;
+      api('/api/auth/refresh', { method: 'POST', auth: true })
+        .then((data) => updateSession(data.token, data.admin))
+        .catch(() => {}); // sem internet: tenta de novo na próxima volta; 401 já leva ao login
+    };
+    renew();
+    const timer = setInterval(renew, 10 * 60 * 1000);
+    document.addEventListener('visibilitychange', renew);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', renew);
+    };
+  }, [session, updateSession]);
+
   // Confere no servidor se o token salvo ainda vale (ex.: segredo trocado)
   useEffect(() => {
     if (session) api('/api/auth/me', { auth: true }).catch(() => {});

@@ -34,7 +34,7 @@ function OrderCard({ order, isNew, onAcknowledge, onChangeStatus, busy, now }) {
       {isNew && <span className="order-card__ribbon">Novo</span>}
       <header className="order-card__header">
         <div>
-          <h3 className="order-card__number">#{order.number}</h3>
+          <h2 className="order-card__number">#{order.number}</h2>
           <p className="order-card__who">
             Mesa <strong>{order.tableNumber}</strong> · {order.customerName}
           </p>

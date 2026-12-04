@@ -1,3 +1,4 @@
+import '../../styles/admin.css';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
@@ -42,7 +43,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login">
+    <main className="login">
       <form className="login__card" onSubmit={submit} noValidate>
         <Brand size="lg" subtitle="Painel" />
         <h1 className="login__title">Acesso do administrador</h1>
@@ -110,6 +111,6 @@ export default function LoginPage() {
           {loading ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
-    </div>
+    </main>
   );
 }

@@ -6,7 +6,6 @@ import '@fontsource/sriracha/400.css';
 import '@fontsource-variable/nunito-sans';
 import './styles/base.css';
 import './styles/client.css';
-import './styles/admin.css';
 import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';

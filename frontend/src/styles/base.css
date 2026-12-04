@@ -16,6 +16,7 @@
   --red-50: #fbe9e7;
   --gold: #e6b552;
   --gold-700: #b88a2a;
+  --gold-text: #8a6414; /* dourado legível sobre fundo claro (contraste 5:1) */
   --green: #2f8a4c;
   --green-50: #e6f4ea;
   --amber: #d98b0f;
@@ -818,6 +819,7 @@ img {
   color: var(--muted);
 }
 
+.empty h2,
 .empty h3 {
   color: var(--ink);
   font-size: 1.15rem;
@@ -880,3 +882,6 @@ img {
   }
 }
 .status-badge--cancelado { background: #ececec; color: #6b6b6b; text-decoration: line-through; }
+
+/* Enquanto o painel carrega (ele é baixado à parte do cardápio) */
+.admin-loading { min-height: 60vh; display: grid; place-items: center; color: var(--muted); font-weight: 700; }

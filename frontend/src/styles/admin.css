@@ -196,7 +196,7 @@
 .order-card--recebido { border-left-color: var(--red); }
 .order-card--em_preparo { border-left-color: var(--amber); }
 .order-card--pronto { border-left-color: var(--green); }
-.order-card--entregue { opacity: 0.78; }
+.order-card--entregue { filter: saturate(0.55); background: #fbf8f3; }
 
 .order-card--new {
   animation: new-order 1.4s ease-in-out infinite;
@@ -401,10 +401,10 @@
   border-top: 1px solid #f0e8da;
 }
 
-.admin-item--off .admin-item__image,
-.admin-item--off .admin-item__info {
-  opacity: 0.5;
-}
+.admin-item--off .admin-item__image { opacity: 0.45; filter: grayscale(1); }
+/* Indisponível: texto continua legível, só perde a cor */
+.admin-item--off .admin-item__info { filter: grayscale(1); }
+.admin-item--off .admin-item__name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 
 .admin-item__image {
   width: 56px;
@@ -430,7 +430,7 @@
 }
 
 .admin-item__opts {
-  color: var(--gold-700);
+  color: var(--gold-text);
   font-weight: 700;
 }
 
@@ -1002,7 +1002,7 @@
 .bill-warning { background: var(--amber-50, #fff4d6); border: 1px solid var(--amber, #e0a800); border-radius: var(--radius-sm); padding: 8px 12px; margin: 0 0 10px; font-weight: 700; }
 .waiter-alert__link { background: transparent !important; color: var(--wood-900) !important; border: 1.5px solid var(--wood-900) !important; }
 .bills-page .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 48px 16px; color: var(--muted); }
-.bills-page .empty-state h3 { margin: 4px 0 0; color: var(--ink); }
+.bills-page .empty-state h3, .bills-page .empty-state h2 { margin: 4px 0 0; color: var(--ink); }
 
 .option-final { flex: 0 0 auto; min-width: 84px; font-weight: 800; color: var(--wood-800); white-space: nowrap; }
 .option-editor__warn { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--amber-50, #fff4d6); border: 1px solid var(--amber, #e0a800); font-size: 0.88rem; }
@@ -1040,3 +1040,6 @@
 .report-chips li { padding: 5px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 0.88rem; }
 .report-chips small { color: var(--muted); margin-left: 4px; }
 .report-chips b { margin-left: 4px; color: var(--red); }
+
+/* Login: subtítulo dourado sobre o cartão claro precisa de mais contraste */
+.login__card .brand__subtitle { color: var(--gold-text); }
