@@ -110,3 +110,30 @@ UPDATE menu_items m
 -- Foto da Skol enviada pelo Dimitri (03/12/2026)
 UPDATE menu_items SET image_url = '/seed-images/fotos/cerveja-skol.jpg', updated_at = now()
  WHERE name = 'Skol' AND image_url LIKE '/seed-images/%.svg';
+
+-- Fotos ilustrativas de pratos individuais, lanches, sucos e drinks (04/12/2026)
+UPDATE menu_items m SET image_url = f.url, updated_at = now()
+  FROM (VALUES
+  ('Charuto', '/seed-images/fotos/charuto.jpg'),
+  ('Omelete', '/seed-images/fotos/omelete.jpg'),
+  ('Tilápia', '/seed-images/fotos/tilapia-prato.jpg'),
+  ('Abobrinha', '/seed-images/fotos/abobrinha.jpg'),
+  ('Pastel', '/seed-images/fotos/pastel.jpg'),
+  ('Prato Executivo', '/seed-images/fotos/prato-executivo.jpg'),
+  ('Lanche Tradicional', '/seed-images/fotos/lanche-tradicional.jpg'),
+  ('Lanche Presunto', '/seed-images/fotos/lanche-tradicional.jpg'),
+  ('Lanche Egg', '/seed-images/fotos/lanche-egg.jpg'),
+  ('Lanche Egg Presunto', '/seed-images/fotos/lanche-egg.jpg'),
+  ('Lanche Bacon e Presunto', '/seed-images/fotos/lanche-bacon.jpg'),
+  ('Lanche Egg Bacon', '/seed-images/fotos/lanche-bacon.jpg'),
+  ('Lanche Tudo', '/seed-images/fotos/lanche-tudo.jpg'),
+  ('Maneirinho', '/seed-images/fotos/maneirinho.jpg'),
+  ('Pão com Ovo', '/seed-images/fotos/pao-com-ovo.jpg'),
+  ('Suco Natural', '/seed-images/fotos/suco-natural.jpg'),
+  ('Suco de Laranja Naturel', '/seed-images/fotos/suco-laranja.jpg'),
+  ('Suco de Uva Naturel', '/seed-images/fotos/suco-uva.jpg'),
+  ('Suco de Caju Naturel', '/seed-images/fotos/suco-caju.jpg'),
+  ('Caipirinha', '/seed-images/fotos/caipirinha.jpg'),
+  ('Caipivodka', '/seed-images/fotos/caipivodka.jpg')
+  ) AS f(name, url)
+ WHERE m.name = f.name AND m.image_url LIKE '/seed-images/%.svg';
