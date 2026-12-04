@@ -7,9 +7,12 @@ import '@fontsource-variable/nunito-sans';
 import './styles/base.css';
 import './styles/client.css';
 import App from './App.jsx';
+import { detectBarComputer } from './lib/barComputer.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+
+detectBarComputer();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,0 +1,13 @@
+﻿KIT COMPUTADOR DO BAR - Barzinho CPN
+====================================
+
+O sistema roda no servidor (barcpn.tech). No computador do bar só fica um atalho
+que abre o painel e manda cada pedido para a impressora térmica.
+
+1. Instale a impressora térmica (driver do fabricante) e teste pelo Windows.
+2. Dê dois cliques em "Instalar painel do bar" e escolha a impressora térmica.
+3. Entre no painel com "Manter conectado neste computador" marcado.
+4. Ícone da impressora (no alto do painel) > "Imprimir teste".
+
+O passo a passo completo, com solução de problemas, está no
+"Guia de instalacao do painel do bar.pdf".

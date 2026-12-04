@@ -40,7 +40,7 @@ export default function PrinterSettingsModal({ open, onClose, settings, onChange
       <div className="printer-settings">
         <Switch checked={settings.auto} onChange={(auto) => update({ auto })} label="Imprimir cada pedido novo automaticamente" />
         <p className="muted small">
-          Ligue só no computador que está conectado à impressora. Pedidos perdidos nos últimos 20 minutos (internet caiu, computador
+          Ligue só no computador que está conectado à impressora. Pedidos da última hora que não saíram (internet caiu, computador
           reiniciou) são impressos quando a conexão volta.
         </p>
 
@@ -67,15 +67,23 @@ export default function PrinterSettingsModal({ open, onClose, settings, onChange
           </label>
         </div>
 
-        <details className="printer-settings__help">
-          <summary>Como imprimir sem aparecer a janela de impressão</summary>
+        <details className="printer-settings__help" open={!settings.auto}>
+          <summary>Como deixar o computador do bar pronto</summary>
           <ol>
-            <li>Deixe a impressora térmica como <b>impressora padrão</b> do Windows.</li>
             <li>
-              Crie um atalho do Chrome na área de trabalho e, em <i>Propriedades → Destino</i>, acrescente no final:{' '}
-              <code>--kiosk-printing</code>
+              Instale a impressora térmica no Windows e deixe ela como <b>impressora padrão</b>, com o papel de 80 mm (ou 58 mm).
             </li>
-            <li>Abra o painel sempre por esse atalho e ligue a impressão automática acima.</li>
+            <li>
+              <a href="/downloads/kit-computador-do-bar.zip" download>
+                Baixe o kit do computador do bar
+              </a>
+              , descompacte e rode o <b>Instalar painel do bar</b>. Ele cria o atalho <i>Painel Bar CPN</i>, que imprime direto, sem
+              abrir janela, e abre sozinho quando o computador liga. O guia em PDF está dentro do kit.
+            </li>
+            <li>
+              Abra o painel por esse atalho, entre com <b>Manter conectado neste computador</b> marcado e toque em{' '}
+              <b>Imprimir teste</b>.
+            </li>
           </ol>
         </details>
       </div>

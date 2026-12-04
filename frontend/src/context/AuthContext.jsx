@@ -33,8 +33,8 @@ export function AuthProvider({ children }) {
     setExpired(reason === 'expired');
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
+  const login = useCallback(async (email, password, remember = false) => {
+    const data = await api('/api/auth/login', { method: 'POST', body: { email, password, remember } });
     const next = { token: data.token, admin: data.admin };
     setAuthToken(next.token);
     save(STORAGE_KEY, next);

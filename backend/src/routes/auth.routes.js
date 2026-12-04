@@ -24,7 +24,7 @@ const loginLimiter = rateLimit({
 });
 
 router.post('/login', loginLimiter, validate(loginBody), async (req, res) => {
-  const { email, password } = req.valid.body;
+  const { email, password, remember } = req.valid.body;
   const { rows } = await query('SELECT * FROM admins WHERE email = $1', [email]);
   const admin = rows[0];
 
@@ -34,7 +34,7 @@ router.post('/login', loginLimiter, validate(loginBody), async (req, res) => {
     throw new HttpError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha inválidos');
   }
 
-  const token = signToken(admin);
+  const token = signToken(admin, { remember });
   res.json({
     token,
     admin: { id: admin.id, name: admin.name, email: admin.email },
@@ -54,7 +54,7 @@ router.post('/password', requireAuth, loginLimiter, validate(passwordBody), asyn
   // Arredonda para o segundo seguinte: o token novo (emitido agora) continua válido e os antigos caem
   await query("UPDATE admins SET password_hash = $1, password_changed_at = date_trunc('second', now()) WHERE id = $2", [hash, admin.id]);
   disconnectAdminSockets(admin.id);
-  res.json({ token: signToken(admin), admin: { id: admin.id, name: admin.name, email: admin.email } });
+  res.json({ token: signToken(admin, { remember: req.admin.rem }), admin: { id: admin.id, name: admin.name, email: admin.email } });
 });
 
 // Renova o login de quem está usando o painel: a tela aberta no bar não cai no meio do expediente.
@@ -62,7 +62,7 @@ router.post('/password', requireAuth, loginLimiter, validate(passwordBody), asyn
 router.post('/refresh', requireAuth, async (req, res) => {
   const { rows } = await query('SELECT id, name, email FROM admins WHERE id = $1', [req.admin.id]);
   if (!rows[0]) throw new HttpError(401, 'UNAUTHORIZED', 'Sessão inválida');
-  res.json({ token: signToken(rows[0]), admin: rows[0] });
+  res.json({ token: signToken(rows[0], { remember: req.admin.rem }), admin: rows[0] });
 });
 
 router.get('/me', requireAuth, (req, res) => {

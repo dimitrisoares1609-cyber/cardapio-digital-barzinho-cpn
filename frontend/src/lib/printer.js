@@ -24,6 +24,9 @@ export function getPrinterSettings() {
   return { auto: false, width: 80, copies: 1, enabledAt: null, ...load(KEY_SETTINGS, {}) };
 }
 
+/** true se este computador já teve a impressora configurada alguma vez */
+export const hasPrinterSettings = () => load(KEY_SETTINGS, null) !== null;
+
 export function savePrinterSettings(settings) {
   save(KEY_SETTINGS, settings);
 }

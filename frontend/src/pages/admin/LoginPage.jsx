@@ -5,6 +5,7 @@ import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { unlockAudio } from '../../lib/sound.js';
+import { isBarComputer } from '../../lib/barComputer.js';
 
 export default function LoginPage() {
   const { login, isAuthenticated, expired } = useAuth();
@@ -16,6 +17,8 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  // No computador do bar já vem marcado: ninguém precisa digitar a senha todo dia
+  const [remember, setRemember] = useState(isBarComputer);
 
   const from = location.state?.from || '/admin';
   if (isAuthenticated) return <Navigate to={from} replace />;
@@ -32,7 +35,7 @@ export default function LoginPage() {
     unlockAudio(); // libera o som de novos pedidos (o navegador exige um clique antes)
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, remember);
       navigate(from, { replace: true });
     } catch (err) {
       if (err.status === 400) setErrors(err.fieldErrors());
@@ -100,6 +103,14 @@ export default function LoginPage() {
           </span>
           {errors.password && <span className="field__error">{errors.password}</span>}
         </div>
+
+        <label className="check login__remember">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span>
+            Manter conectado neste computador
+            <small>Use só no computador do bar. Fica conectado por 30 dias e renova sozinho com o uso.</small>
+          </span>
+        </label>
 
         {error && (
           <p className="form-error" role="alert">

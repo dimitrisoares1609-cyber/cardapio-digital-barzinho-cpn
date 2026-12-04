@@ -3,10 +3,16 @@ import { config } from '../config.js';
 import { query } from '../db/pool.js';
 import { HttpError } from '../utils/http-error.js';
 
-export function signToken(admin) {
-  return jwt.sign({ sub: String(admin.id), name: admin.name, email: admin.email }, config.jwt.secret, {
+// "Manter conectado neste computador" (o computador do bar): login vale 30 dias e se renova com o uso.
+// Trocar a senha continua derrubando todos os aparelhos, inclusive esse.
+const REMEMBER_EXPIRES_IN = '30d';
+
+export function signToken(admin, { remember = false } = {}) {
+  const payload = { sub: String(admin.id), name: admin.name, email: admin.email };
+  if (remember) payload.rem = true;
+  return jwt.sign(payload, config.jwt.secret, {
     algorithm: 'HS256',
-    expiresIn: config.jwt.expiresIn,
+    expiresIn: remember ? REMEMBER_EXPIRES_IN : config.jwt.expiresIn,
   });
 }
 
@@ -14,7 +20,7 @@ export function signToken(admin) {
 function decodeToken(token) {
   try {
     const payload = jwt.verify(token, config.jwt.secret, { algorithms: ['HS256'] });
-    return { id: Number(payload.sub), name: payload.name, email: payload.email, exp: payload.exp, iat: payload.iat };
+    return { id: Number(payload.sub), name: payload.name, email: payload.email, exp: payload.exp, iat: payload.iat, rem: payload.rem === true };
   } catch {
     return null;
   }

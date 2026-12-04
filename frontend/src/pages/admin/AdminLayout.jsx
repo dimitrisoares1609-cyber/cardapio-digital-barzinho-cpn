@@ -6,7 +6,8 @@ import Brand from '../../components/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { api } from '../../lib/api.js';
-import { getPrinterSettings, printOrder, wasPrinted } from '../../lib/printer.js';
+import { getPrinterSettings, hasPrinterSettings, printOrder, savePrinterSettings, wasPrinted } from '../../lib/printer.js';
+import { isBarComputer } from '../../lib/barComputer.js';
 import PrinterSettingsModal from './PrinterSettingsModal.jsx';
 import ChangePasswordModal from './ChangePasswordModal.jsx';
 import { createAdminSocket } from '../../lib/socket.js';
@@ -45,7 +46,16 @@ export default function AdminLayout() {
       window.removeEventListener('resize', check);
     };
   }, []);
-  const [printer, setPrinter] = useState(getPrinterSettings);
+  const [printer, setPrinter] = useState(() => {
+    // Primeira vez no computador do bar (aberto pelo atalho do instalador): impressão automática já ligada
+    if (isBarComputer() && !hasPrinterSettings()) {
+      const cfg = { ...getPrinterSettings(), auto: true, enabledAt: new Date().toISOString() };
+      savePrinterSettings(cfg);
+      return cfg;
+    }
+    return getPrinterSettings();
+  });
+  const [offlineSince, setOfflineSince] = useState(null);
   const [printerOpen, setPrinterOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [calls, setCalls] = useState([]);
@@ -68,14 +78,14 @@ export default function AdminLayout() {
       if (cfg.enabledAt && new Date(order.createdAt) < new Date(cfg.enabledAt)) return;
       printOrder(order);
     };
-    // Ao (re)conectar, imprime pedidos recebidos nos últimos 20 min que ficaram para trás
+    // Ao (re)conectar, imprime pedidos recebidos na última hora que ficaram para trás
     // (ex.: internet caiu ou o computador foi reiniciado)
     const catchUp = async () => {
       if (!printerRef.current.auto) return;
       try {
         const data = await api('/api/orders?period=today&status=recebido&limit=50', { auth: true });
         data.orders
-          .filter((o) => o.status === 'recebido' && Date.now() - new Date(o.createdAt) < 20 * 60000)
+          .filter((o) => o.status === 'recebido' && Date.now() - new Date(o.createdAt) < 60 * 60000)
           .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
           .forEach(autoPrint);
       } catch {
@@ -146,6 +156,42 @@ export default function AdminLayout() {
       setTimeout(playBillSound, 4000);
     }
   };
+
+  // Tela e computador não dormem enquanto o painel imprime os pedidos (no Chrome e no Edge)
+  useEffect(() => {
+    if (!printer.auto || !('wakeLock' in navigator)) return undefined;
+    let lock = null;
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock
+        .request('screen')
+        .then((l) => {
+          lock = l;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      document.removeEventListener('visibilitychange', acquire);
+      lock?.release().catch(() => {});
+    };
+  }, [printer.auto]);
+
+  // Sem conexão por mais de 20 s: aviso grande (no computador da impressora também apita a cada minuto)
+  useEffect(() => {
+    if (connected) {
+      setOfflineSince(null);
+      return undefined;
+    }
+    const t = setTimeout(() => setOfflineSince(Date.now()), 20000);
+    return () => clearTimeout(t);
+  }, [connected]);
+  useEffect(() => {
+    if (!offlineSince || !printer.auto) return undefined;
+    const id = setInterval(() => soundRef.current && playWaiterSound(), 60000);
+    return () => clearInterval(id);
+  }, [offlineSince, printer.auto]);
 
   const value = useMemo(() => ({ socket, connected, printer }), [socket, connected, printer]);
 
@@ -235,6 +281,13 @@ export default function AdminLayout() {
                 {showAllCalls ? 'Mostrar menos' : `+ ${calls.length - 2} ${calls.length - 2 === 1 ? 'chamado' : 'chamados'} · ver todos`}
               </button>
             )}
+          </div>
+        )}
+        {offlineSince && (
+          <div className="offline-banner" role="alert">
+            <b>Sem conexão com o cardápio.</b> Pedidos novos não estão chegando
+            {printer.auto ? ' nem sendo impressos' : ''}. Confira a internet do bar. Quando voltar, os pedidos da última hora são
+            impressos sozinhos.
           </div>
         )}
         <main className="admin-main">

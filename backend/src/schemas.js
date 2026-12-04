@@ -37,6 +37,7 @@ export const passwordBody = z
 export const loginBody = z.object({
   email: z.string().trim().toLowerCase().email('Informe um e-mail válido'),
   password: z.string().min(1, 'Informe a senha'),
+  remember: z.boolean().optional().default(false),
 });
 
 // ---------- Categorias ----------
