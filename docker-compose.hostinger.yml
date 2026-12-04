@@ -132,9 +132,15 @@ services:
 configs:
   caddyfile:
     content: |
-      srv2195460.hstgr.cloud, barcpn.tech, www.barcpn.tech {
+      barcpn.tech {
         encode zstd gzip
         reverse_proxy web:80
+      }
+
+      # Um endereço só: www e o nome técnico do servidor levam para barcpn.tech
+      # (Google não vê o site duplicado; login e "Meus pedidos" não se dividem entre endereços)
+      www.barcpn.tech, srv2195460.hstgr.cloud {
+        redir https://barcpn.tech{uri} permanent
       }
 
 volumes:
