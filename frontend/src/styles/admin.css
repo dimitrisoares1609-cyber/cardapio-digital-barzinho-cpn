@@ -1022,3 +1022,21 @@
 .admin-item__opts { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; -webkit-line-clamp: unset !important; }
 
 .admin-nav--more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+
+/* Relatório: Dia | Semana */
+.segmented { display: inline-flex; margin-top: 10px; padding: 3px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); }
+.segmented__btn { border: 0; background: transparent; padding: 7px 20px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; min-height: 38px; }
+.segmented__btn.is-active { background: var(--wood-800); color: var(--gold); }
+.report-week-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.report-week-nav .report-day { margin: 4px 0 14px; flex: 0 1 auto; }
+.report-stat__day { text-transform: capitalize; font-size: 1.35rem !important; }
+.report-hour--day, .report-hour--cat { grid-template-columns: 92px 1fr auto; }
+.report-hour--day .report-hour__label { text-transform: capitalize; }
+.report-hour--cat .report-hour__label { text-align: left; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.report-card__hint { margin: -4px 0 10px; font-size: 0.86rem; }
+.report-slow { margin-bottom: 16px; }
+.report-slow h4 { margin: 12px 0 8px; font-size: 0.95rem; }
+.report-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.report-chips li { padding: 5px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 0.88rem; }
+.report-chips small { color: var(--muted); margin-left: 4px; }
+.report-chips b { margin-left: 4px; color: var(--red); }

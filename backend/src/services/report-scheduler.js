@@ -1,5 +1,5 @@
 import { query } from '../db/pool.js';
-import { businessDate, dailyReport } from './report.service.js';
+import { businessDate, dailyReport, weeklyReport } from './report.service.js';
 
 /**
  * Envio automático do relatório diário pelo WhatsApp (CallMeBot, gratuito).
@@ -9,7 +9,7 @@ import { businessDate, dailyReport } from './report.service.js';
  * para o WhatsApp do CallMeBot (+34 644 66 32 62). A resposta traz a APIKEY daquele número.
  */
 const KEY = 'relatorio_whatsapp';
-const PADRAO = { ativo: false, horario: '03:00', destinatarios: [] };
+const PADRAO = { ativo: false, semanal: true, horario: '03:00', destinatarios: [] };
 
 export async function getReportSettings() {
   const { rows } = await query('SELECT value FROM settings WHERE key = $1', [KEY]);
@@ -28,6 +28,7 @@ export async function saveReportSettings(value) {
 export function publicSettings(s) {
   return {
     ativo: s.ativo,
+    semanal: s.semanal !== false,
     horario: s.horario,
     destinatarios: s.destinatarios.map((d) => ({ phone: d.phone, apikey: d.apikey ? `••••${d.apikey.slice(-2)}` : '' })),
   };
@@ -64,6 +65,12 @@ export function startReportScheduler() {
       const report = await dailyReport(dia);
       const res = await sendWhatsApp(report.mensagem, s.destinatarios);
       console.log('[relatório] enviado', dia, JSON.stringify(res));
+      // Domingo é o último dia da semana do bar: o envio que fecha o domingo (madrugada de segunda) leva o resumo da semana
+      const domingo = new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
+      if (domingo && s.semanal !== false) {
+        const semana = await weeklyReport(dia);
+        console.log('[relatório] semana enviada', dia, JSON.stringify(await sendWhatsApp(semana.mensagem, s.destinatarios)));
+      }
     } catch (err) {
       console.error('[relatório] falha no envio automático:', err.message);
     }

@@ -43,7 +43,7 @@ export default function ReportAutoSend({ onSaved }) {
 
   return (
     <section className="report-card report-auto">
-      <h3>Envio automático todo dia</h3>
+      <h3>Envio automático no WhatsApp</h3>
       <p className="muted">
         O relatório chega sozinho no WhatsApp, sem ninguém precisar abrir o painel. Cada número precisa liberar uma vez:
         salve o contato <b>+34 644 66 32 62</b> (CallMeBot), mande para ele a mensagem <b>I allow callmebot to send me messages</b> e
@@ -52,6 +52,10 @@ export default function ReportAutoSend({ onSaved }) {
       <div className="report-auto__row">
         <label className="check">
           <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} /> Ligado
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={form.semanal !== false} onChange={(e) => setForm({ ...form, semanal: e.target.checked })} /> Toda segunda,
+          mandar também o resumo da semana
         </label>
         <label className="field field--small">
           <span className="field__label">Horário</span>

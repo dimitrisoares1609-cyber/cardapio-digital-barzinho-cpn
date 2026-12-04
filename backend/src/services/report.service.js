@@ -156,3 +156,152 @@ function atencao(r) {
   r.emAberto.forEach((o) => linhas.push(`• Não marcado como entregue: pedido ${o.id}, mesa ${o.mesa}, ${o.hora}, ${brl(o.valor)}`));
   return linhas;
 }
+
+// ======================= Relatório da semana =======================
+// 7 dias do bar terminando em `ate` (padrão: hoje). Ajuda a decidir o que comprar e o que tirar do cardápio.
+
+const IN_RANGE = `${BUSINESS_DATE} BETWEEN $1::date AND $2::date`;
+// Bebidas vão para a lista de compras separada das comidas
+const BEBIDA = `(c.slug IN ('cervejas', 'refrigerantes-e-aguas', 'sucos', 'drinks') OR c.name ~* '(cervej|refri|água|agua|suco|drink|bebida|chopp)')`;
+// Nome com a escolha (ex.: "Original · Garrafa 600 ml"), porque é assim que se compra
+const NOME_COM_OPCAO = `oi.item_name || coalesce(' · ' || (SELECT string_agg(x->>'choice', ', ') FROM jsonb_array_elements(oi.options) x), '')`;
+
+async function rangeTotals(de, ate) {
+  const { rows } = await query(
+    `SELECT count(*) FILTER (WHERE o.status <> 'cancelado')::int                 AS pedidos,
+            coalesce(sum(o.total) FILTER (WHERE o.status <> 'cancelado'), 0)::float AS faturamento,
+            count(*) FILTER (WHERE o.status = 'cancelado')::int                  AS cancelados
+       FROM orders o
+      WHERE ${IN_RANGE}`,
+    [de, ate],
+  );
+  return rows[0];
+}
+
+/** Relatório de 7 dias do bar: melhor dia, mais vendidos (bebidas e comidas) e o que quase não sai. */
+export async function weeklyReport(ate = businessDate()) {
+  const de = shiftDate(ate, -6);
+  const antes = { de: shiftDate(de, -7), ate: shiftDate(de, -1) };
+  const [semana, anterior, dias, vendidos, categorias, parados] = await Promise.all([
+    rangeTotals(de, ate),
+    rangeTotals(antes.de, antes.ate),
+    query(
+      `SELECT to_char(${BUSINESS_DATE}, 'YYYY-MM-DD') AS data, count(*)::int AS pedidos, sum(o.total)::float AS faturamento
+         FROM orders o
+        WHERE o.status <> 'cancelado' AND ${IN_RANGE}
+        GROUP BY 1`,
+      [de, ate],
+    ),
+    query(
+      `SELECT ${NOME_COM_OPCAO} AS nome, bool_or(coalesce(${BEBIDA}, false)) AS bebida,
+              sum(oi.quantity)::int AS quantidade, sum(oi.subtotal)::float AS valor
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         LEFT JOIN menu_items mi ON mi.id = oi.menu_item_id
+         LEFT JOIN categories c ON c.id = mi.category_id
+        WHERE o.status <> 'cancelado' AND ${IN_RANGE}
+        GROUP BY 1
+        ORDER BY quantidade DESC, valor DESC`,
+      [de, ate],
+    ),
+    query(
+      `SELECT coalesce(c.name, 'Itens removidos') AS categoria, sum(oi.quantity)::int AS quantidade, sum(oi.subtotal)::float AS valor
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         LEFT JOIN menu_items mi ON mi.id = oi.menu_item_id
+         LEFT JOIN categories c ON c.id = mi.category_id
+        WHERE o.status <> 'cancelado' AND ${IN_RANGE}
+        GROUP BY 1
+        ORDER BY valor DESC`,
+      [de, ate],
+    ),
+    // Itens à venda que venderam 2 unidades ou menos na semana (inclui os que não saíram nenhuma vez)
+    query(
+      `SELECT mi.name AS nome, c.name AS categoria,
+              coalesce(sum(oi.quantity) FILTER (WHERE o.id IS NOT NULL), 0)::int AS quantidade
+         FROM menu_items mi
+         JOIN categories c ON c.id = mi.category_id AND c.active
+         LEFT JOIN order_items oi ON oi.menu_item_id = mi.id
+         LEFT JOIN orders o ON o.id = oi.order_id AND o.status <> 'cancelado' AND ${IN_RANGE}
+        WHERE mi.available AND mi.created_at < ($1::date)::timestamp AT TIME ZONE '${TZ}'
+        GROUP BY mi.id, mi.name, c.name, c.sort_order, mi.sort_order
+       HAVING coalesce(sum(oi.quantity) FILTER (WHERE o.id IS NOT NULL), 0) <= 2
+        ORDER BY quantidade, c.sort_order, mi.sort_order`,
+      [de, ate],
+    ),
+  ]);
+
+  // Os 7 dias, inclusive os sem movimento (bar fechado ou sem pedido pelo cardápio)
+  const porDia = Array.from({ length: 7 }, (_, i) => {
+    const data = shiftDate(de, i);
+    const d = dias.rows.find((r) => r.data === data);
+    return {
+      data,
+      diaDaSemana: WEEKDAYS[new Date(`${data}T12:00:00Z`).getUTCDay()],
+      pedidos: d?.pedidos ?? 0,
+      faturamento: d?.faturamento ?? 0,
+    };
+  });
+  const abertos = porDia.filter((d) => d.pedidos > 0);
+  const ordenados = [...abertos].sort((a, b) => b.faturamento - a.faturamento);
+  const variacao =
+    anterior.faturamento > 0 ? Math.round(((semana.faturamento - anterior.faturamento) / anterior.faturamento) * 100) : null;
+
+  const report = {
+    de,
+    ate,
+    faturamento: semana.faturamento,
+    pedidos: semana.pedidos,
+    cancelados: semana.cancelados,
+    ticketMedio: semana.pedidos ? semana.faturamento / semana.pedidos : 0,
+    diasComMovimento: abertos.length,
+    mediaPorDia: abertos.length ? semana.faturamento / abertos.length : 0,
+    semanaAnterior: { ...antes, faturamento: anterior.faturamento, pedidos: anterior.pedidos },
+    variacao,
+    porDia,
+    melhorDia: ordenados[0] ?? null,
+    piorDia: ordenados.length > 1 ? ordenados[ordenados.length - 1] : null,
+    bebidas: vendidos.rows.filter((v) => v.bebida).slice(0, 10),
+    comidas: vendidos.rows.filter((v) => !v.bebida).slice(0, 10),
+    porCategoria: categorias.rows,
+    quaseNaoSai: parados.rows,
+    // Com pouco movimento registrado, "não saiu" pode ser só falta de dados
+    poucosDados: semana.pedidos < 30,
+  };
+  report.mensagem = formatWeeklyMessage(report);
+  return report;
+}
+
+const ddmm = (date) => date.slice(8, 10) + '/' + date.slice(5, 7);
+
+export function formatWeeklyMessage(r) {
+  const linhas = [`*${config.establishmentName} — semana de ${ddmm(r.de)} a ${ddmm(r.ate)}*`, ''];
+  if (!r.pedidos) {
+    linhas.push('Nenhum pedido pelo cardápio digital nesses 7 dias.');
+    return linhas.join('\n');
+  }
+  linhas.push(`💰 *Faturamento:* ${brl(r.faturamento)}`);
+  linhas.push(`🧾 ${r.pedidos} pedidos em ${r.diasComMovimento} dia${r.diasComMovimento > 1 ? 's' : ''} · média de ${brl(r.mediaPorDia)} por dia`);
+  if (r.variacao !== null) {
+    linhas.push(`📊 ${r.variacao > 0 ? '+' : ''}${r.variacao}% em relação à semana anterior (${brl(r.semanaAnterior.faturamento)})`);
+  }
+  if (r.melhorDia) linhas.push(`🔥 *Melhor dia:* ${r.melhorDia.diaDaSemana} ${ddmm(r.melhorDia.data)} (${brl(r.melhorDia.faturamento)})`);
+  if (r.piorDia) linhas.push(`🧊 Dia mais fraco: ${r.piorDia.diaDaSemana} ${ddmm(r.piorDia.data)} (${brl(r.piorDia.faturamento)})`);
+  if (r.bebidas.length) {
+    linhas.push('', '🍺 *Bebidas que mais saíram (pra compra):*');
+    r.bebidas.slice(0, 6).forEach((b, i) => linhas.push(`${i + 1}. ${b.nome} — ${b.quantidade} un`));
+  }
+  if (r.comidas.length) {
+    linhas.push('', '🍟 *Comidas que mais saíram:*');
+    r.comidas.slice(0, 5).forEach((c, i) => linhas.push(`${i + 1}. ${c.nome} — ${c.quantidade} un`));
+  }
+  if (r.quaseNaoSai.length) {
+    const zero = r.quaseNaoSai.filter((q) => q.quantidade === 0);
+    const pouco = r.quaseNaoSai.filter((q) => q.quantidade > 0);
+    linhas.push('', '🐢 *Quase não sai:*');
+    if (zero.length) linhas.push(`Nenhuma venda: ${zero.slice(0, 12).map((q) => q.nome).join(', ')}${zero.length > 12 ? ` e mais ${zero.length - 12}` : ''}`);
+    if (pouco.length) linhas.push(`1 ou 2 vendas: ${pouco.slice(0, 12).map((q) => q.nome).join(', ')}${pouco.length > 12 ? ` e mais ${pouco.length - 12}` : ''}`);
+    if (r.poucosDados) linhas.push('_Ainda tem poucos pedidos registrados, então vale esperar mais umas semanas antes de tirar algo do cardápio._');
+  }
+  return linhas.join('\n');
+}

@@ -6,6 +6,7 @@ import { formatPrice } from '../../lib/format.js';
 import { load, save } from '../../lib/storage.js';
 import { useTitle } from '../../lib/useTitle.js';
 import ReportAutoSend from './ReportAutoSend.jsx';
+import WeeklyReport from './WeeklyReport.jsx';
 
 const PHONE_KEY = 'barzinho:relatorio-whatsapp';
 
@@ -27,7 +28,9 @@ const label = (date) =>
 
 /** Relatório do dia: faturamento, mais vendidos e horário de pico, pronto para mandar no WhatsApp. */
 export default function ReportPage() {
-  useTitle('Relatório do dia');
+  // Dia ou semana (?ver=semana abre direto na semana)
+  const [mode, setMode] = useState(() => (new URLSearchParams(window.location.search).get('ver') === 'semana' ? 'semana' : 'dia'));
+  useTitle(mode === 'semana' ? 'Relatório da semana' : 'Relatório do dia');
   const toast = useToast();
   const [date, setDate] = useState(todayBusinessDate());
   const [report, setReport] = useState(null);
@@ -89,9 +92,34 @@ export default function ReportPage() {
     <div className="admin-page report-page">
       <div className="admin-page__head">
         <div>
-          <h1>Relatório do dia</h1>
-          <p className="muted">Pedidos feitos pelo cardápio digital. O dia do bar vai das 6h às 6h do dia seguinte.</p>
+          <h1>{mode === 'semana' ? 'Relatório da semana' : 'Relatório do dia'}</h1>
+          <p className="muted">
+            {mode === 'semana'
+              ? 'Os últimos 7 dias do bar: o que mais vende, o melhor dia e o que quase não sai.'
+              : 'Pedidos feitos pelo cardápio digital. O dia do bar vai das 6h às 6h do dia seguinte.'}
+          </p>
+          <div className="segmented" role="tablist" aria-label="Período do relatório">
+            {[
+              ['dia', 'Dia'],
+              ['semana', 'Semana'],
+            ].map(([value, text]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                className={`segmented__btn ${mode === value ? 'is-active' : ''}`}
+                onClick={() => {
+                  setMode(value);
+                  window.history.replaceState(null, '', value === 'semana' ? '?ver=semana' : window.location.pathname);
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
+        {mode === 'dia' && (
         <div className="admin-page__tools report-date">
           <button type="button" className="icon-btn" onClick={() => setDate(shift(date, -1))} aria-label="Dia anterior">
             <ChevronLeft size={20} />
@@ -101,8 +129,16 @@ export default function ReportPage() {
             <ChevronRight size={20} />
           </button>
         </div>
+        )}
       </div>
 
+      {mode === 'semana' ? (
+        <>
+          <WeeklyReport />
+          <ReportAutoSend onSaved={() => setReload((n) => n + 1)} />
+        </>
+      ) : (
+      <>
       <h2 className="report-day">{label(date)}{isToday ? ' (em andamento)' : ''}</h2>
 
       {loading && !report ? (
@@ -233,6 +269,8 @@ export default function ReportPage() {
           <ReportAutoSend onSaved={() => setReload((n) => n + 1)} />
         </>
       ) : null}
+      </>
+      )}
     </div>
   );
 }

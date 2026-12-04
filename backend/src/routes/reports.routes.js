@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { HttpError } from '../utils/http-error.js';
-import { businessDate, dailyReport } from '../services/report.service.js';
+import { businessDate, dailyReport, weeklyReport } from '../services/report.service.js';
 import { getReportSettings, publicSettings, saveReportSettings, sendWhatsApp } from '../services/report-scheduler.js';
 
 const router = Router();
@@ -31,6 +31,19 @@ router.post('/daily/send', async (req, res) => {
   res.json({ enviados: await sendWhatsApp(report.mensagem, s.destinatarios) });
 });
 
+// Relatório de 7 dias do bar terminando na data pedida (padrão: hoje)
+router.get('/weekly', async (req, res) => {
+  const [report, s] = await Promise.all([weeklyReport(dateFrom(req)), getReportSettings()]);
+  res.json({ report, whatsappAutomatico: s.ativo && s.destinatarios.length > 0 });
+});
+
+router.post('/weekly/send', async (req, res) => {
+  const s = await getReportSettings();
+  if (!s.destinatarios.length) throw new HttpError(409, 'NOT_CONFIGURED', 'Cadastre um número no envio automático primeiro');
+  const report = await weeklyReport(dateFrom(req));
+  res.json({ enviados: await sendWhatsApp(report.mensagem, s.destinatarios) });
+});
+
 // ----- Configuração do envio automático -----
 
 router.get('/settings', async (_req, res) => {
@@ -39,6 +52,8 @@ router.get('/settings', async (_req, res) => {
 
 const settingsBody = z.object({
   ativo: z.boolean(),
+  // Toda segunda, junto com o do dia, manda o resumo da semana que terminou
+  semanal: z.boolean().optional().default(true),
   horario: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido (HH:MM)'),
   destinatarios: z
     .array(
@@ -59,7 +74,7 @@ router.put('/settings', validate(settingsBody), async (req, res) => {
     if (!apikey) throw new HttpError(400, 'VALIDATION_ERROR', `Falta a APIKEY do número ${d.phone}`);
     return { phone: d.phone, apikey };
   });
-  const value = { ativo: req.valid.body.ativo, horario: req.valid.body.horario, destinatarios };
+  const value = { ativo: req.valid.body.ativo, semanal: req.valid.body.semanal, horario: req.valid.body.horario, destinatarios };
   await saveReportSettings(value);
   res.json({ settings: publicSettings(value) });
 });
