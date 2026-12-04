@@ -137,3 +137,14 @@ UPDATE menu_items m SET image_url = f.url, updated_at = now()
   ('Caipivodka', '/seed-images/fotos/caipivodka.jpg')
   ) AS f(name, url)
  WHERE m.name = f.name AND m.image_url LIKE '/seed-images/%.svg';
+
+-- Fotos que o Dimitri escolheu para o bar (pasta IMAGENS BAR, 04/12/2026).
+-- Só troca se o item ainda estiver com a foto anterior (não mexe em foto enviada pelo painel).
+UPDATE menu_items m SET image_url = f.novo, updated_at = now()
+  FROM (VALUES
+  ('Abobrinha', '/seed-images/fotos/abobrinha.jpg', '/seed-images/fotos/abobrinha-bar.jpg'),
+  ('Almôndegas', '/seed-images/fotos/almondegas.jpg', '/seed-images/fotos/almondegas-bar.jpg'),
+  ('Charuto', '/seed-images/fotos/charuto.jpg', '/seed-images/fotos/charuto-bar.jpg'),
+  ('Filé de Tilápia', '/seed-images/fotos/file-tilapia.jpg', '/seed-images/fotos/file-tilapia-bar.jpg')
+  ) AS f(name, antigo, novo)
+ WHERE m.name = f.name AND (m.image_url = f.antigo OR m.image_url LIKE '/seed-images/%.svg');
