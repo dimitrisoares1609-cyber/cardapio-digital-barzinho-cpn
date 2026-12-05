@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Pencil, Trash2, X } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, Download, Pencil, Trash2, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { api, API_URL } from '../../lib/api.js';
 import { useGestao } from './GestaoContext.jsx';
 import { formatPrice } from '../../lib/format.js';
 import { useTitle } from '../../lib/useTitle.js';
+import { load, save } from '../../lib/storage.js';
 
 const CATEGORIES = {
   entrada: ['Vendas do dia', 'Outros recebimentos'],
@@ -25,6 +26,15 @@ const today = () => {
   d.setHours(d.getHours() - 6);
   return d.toLocaleDateString('sv-SE');
 };
+
+const shiftDay = (date, delta) => {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() + delta);
+  return d.toLocaleDateString('sv-SE');
+};
+
+// Dias em que o dono marcou "bar fechado" (o lembrete da venda não aparece mais para eles)
+const CLOSED_KEY = 'barzinho:gestao-dias-fechados';
 
 const shiftMonth = (month, delta) => {
   const [y, m] = month.split('-').map(Number);
@@ -82,6 +92,8 @@ export default function GestaoPage() {
   const [form, setForm] = useState(emptyForm());
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState(null);
+  const [closedDays, setClosedDays] = useState(() => load(CLOSED_KEY, []));
   const amountRef = useRef(null);
   const formRef = useRef(null);
 
@@ -93,6 +105,8 @@ export default function GestaoPage() {
         .finally(() => setLoading(false)),
     [month, toast, call],
   );
+
+  useEffect(() => setFilter(null), [month]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -202,6 +216,7 @@ export default function GestaoPage() {
   const days = useMemo(() => {
     const map = new Map();
     for (const e of summary?.lancamentos || []) {
+      if (filter && e.category !== filter) continue;
       const day = map.get(e.date) || { date: e.date, entradas: 0, saidas: 0, items: [] };
       day.items.push(e);
       if (e.kind === 'entrada') day.entradas += e.amount;
@@ -209,7 +224,28 @@ export default function GestaoPage() {
       map.set(e.date, day);
     }
     return [...map.values()];
-  }, [summary]);
+  }, [summary, filter]);
+
+  // Lembrete: a venda de ontem ainda não foi lançada (o dono costuma lançar no dia seguinte)
+  const yesterday = shiftDay(today(), -1);
+  const missingYesterday =
+    summary &&
+    yesterday.slice(0, 7) === month &&
+    !closedDays.includes(yesterday) &&
+    !summary.lancamentos.some((e) => e.kind === 'entrada' && e.date === yesterday);
+
+  const launchYesterday = () => {
+    setForm({ ...emptyForm('entrada'), date: yesterday });
+    setErrors({});
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => amountRef.current?.focus(), 300);
+  };
+
+  const markClosed = () => {
+    const next = [...closedDays, yesterday].slice(-60);
+    setClosedDays(next);
+    save(CLOSED_KEY, next);
+  };
 
   const gastos = (summary?.porCategoria || []).filter((c) => c.kind === 'saida');
   const maxGasto = gastos[0]?.total || 1;
@@ -239,6 +275,11 @@ export default function GestaoPage() {
         <div className="report-stat report-stat--main">
           <span>Sobrou no mês</span>
           <b className={summary && summary.saldo < 0 ? 'negative' : ''}>{summary ? formatPrice(summary.saldo) : '—'}</b>
+          {summary?.saldo < 0 ? (
+            <small>Saiu mais do que entrou</small>
+          ) : (
+            summary?.entradas > 0 && <small>{Math.round((summary.saldo / summary.entradas) * 100)}% do que entrou</small>
+          )}
           {prev && (prev.entradas > 0 || prev.saidas > 0) && <small>Mês anterior: {formatPrice(prev.saldo)}</small>}
         </div>
         <div className="report-stat">
@@ -257,6 +298,23 @@ export default function GestaoPage() {
           {summary?.melhorDia && <small>{dayLabel(summary.melhorDia.dia)}</small>}
         </div>
       </div>
+
+      {missingYesterday && (
+        <div className="gestao-reminder" role="status">
+          <BellRing size={20} aria-hidden="true" />
+          <p>
+            A venda de <b>ontem ({dayLabel(yesterday)})</b> ainda não foi lançada.
+          </p>
+          <div className="gestao-reminder__actions">
+            <button type="button" className="btn btn--sm btn--primary" onClick={launchYesterday}>
+              Lançar agora
+            </button>
+            <button type="button" className="btn btn--sm btn--ghost" onClick={markClosed}>
+              Bar fechou
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="gestao-grid">
         <form ref={formRef} className={`report-card gestao-form gestao-form--${form.kind}`} onSubmit={submit} noValidate>
@@ -363,11 +421,21 @@ export default function GestaoPage() {
             <ul className="gestao-bars">
               {gastos.map((g) => (
                 <li key={g.category}>
-                  <span className="gestao-bars__label">{g.category}</span>
-                  <span className="gestao-bars__bar">
-                    <i style={{ width: `${Math.max(4, (g.total / maxGasto) * 100)}%` }} />
-                  </span>
-                  <span className="gestao-bars__value">{formatPrice(g.total)}</span>
+                  <button
+                    type="button"
+                    className={`gestao-bars__row ${filter === g.category ? 'is-active' : ''}`}
+                    aria-pressed={filter === g.category}
+                    onClick={() => setFilter(filter === g.category ? null : g.category)}
+                    title="Ver só esses lançamentos"
+                  >
+                    <span className="gestao-bars__label">
+                      {g.category} <small>({g.count})</small>
+                    </span>
+                    <span className="gestao-bars__bar">
+                      <i style={{ width: `${Math.max(4, (g.total / maxGasto) * 100)}%` }} />
+                    </span>
+                    <span className="gestao-bars__value">{formatPrice(g.total)}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -378,6 +446,11 @@ export default function GestaoPage() {
       <section className="gestao-list">
         <div className="gestao-list__head">
           <h2>Lançamentos de {monthLabel(month).toLowerCase()}</h2>
+          {filter && (
+            <button type="button" className="chip is-active gestao-filter" onClick={() => setFilter(null)} aria-label={`Mostrar todos (tirar filtro ${filter})`}>
+              Só {filter} <X size={14} aria-hidden="true" />
+            </button>
+          )}
           {!empty && summary && (
             <button type="button" className="btn btn--outline btn--sm" onClick={exportCsv}>
               <Download size={16} /> Baixar planilha

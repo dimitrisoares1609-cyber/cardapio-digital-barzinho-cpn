@@ -10,8 +10,10 @@ const blank = { email: '', currentPassword: '', newPassword: '', confirm: '' };
  * Minha conta: troca o e-mail de login e/ou a senha do painel (sempre pedindo a senha atual).
  * Trocar a senha faz os outros aparelhos conectados saírem da conta.
  */
-export default function ChangePasswordModal({ open, onClose }) {
-  const { admin, updateSession } = useAuth();
+export default function ChangePasswordModal({ open, onClose, session }) {
+  // session: outro login (a gestão passa o dela); sem ela, usa o login do painel
+  const panel = useAuth();
+  const { admin, updateSession, token } = session || { ...panel, token: undefined };
   const toast = useToast();
   const [form, setForm] = useState(blank);
   const [errors, setErrors] = useState({});
@@ -50,6 +52,7 @@ export default function ChangePasswordModal({ open, onClose }) {
       const data = await api('/api/auth/account', {
         method: 'POST',
         auth: true,
+        token,
         body: { currentPassword: form.currentPassword, email, newPassword: changingPassword ? form.newPassword : undefined },
       });
       updateSession(data.token, data.admin);

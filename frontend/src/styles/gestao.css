@@ -222,3 +222,48 @@
 
 .login__lead { margin: -4px 0 4px; text-align: center; }
 .login__back { display: block; text-align: center; margin-top: 4px; color: var(--muted); }
+
+/* Lembrete da venda de ontem */
+.gestao-reminder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--amber);
+  background: var(--amber-50);
+  border-radius: var(--radius);
+}
+.gestao-reminder svg { color: var(--amber); flex: none; }
+.gestao-reminder p { margin: 0; flex: 1; min-width: 180px; }
+.gestao-reminder__actions { display: flex; gap: 6px; }
+
+/* Categoria de gasto clicável: filtra a lista */
+.gestao-bars__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label value' 'bar bar';
+  gap: 4px 10px;
+  width: 100%;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: content-box;
+}
+.gestao-bars__row:hover { background: var(--paper); }
+.gestao-bars__row.is-active { background: var(--label); }
+.gestao-bars__row:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.gestao-bars__label small { color: var(--muted); }
+.gestao-bars li { display: block; }
+.gestao-filter { display: inline-flex; align-items: center; gap: 4px; }
+.gestao-list__head h2 { margin-right: auto; }
+@media (max-width: 560px) {
+  .gestao-stats .report-stat:last-child { grid-column: 1 / -1; }
+}
