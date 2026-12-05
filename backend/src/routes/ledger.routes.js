@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middlewares/auth.js';
+import { requireAuth, requireGestao } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { HttpError } from '../utils/http-error.js';
 import { idParam } from '../schemas.js';
 import { createEntry, deleteEntry, monthCsv, monthSummary, updateEntry } from '../services/ledger.service.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireGestao);
 
 const isoDate = z
   .string({ error: 'Informe a data' })

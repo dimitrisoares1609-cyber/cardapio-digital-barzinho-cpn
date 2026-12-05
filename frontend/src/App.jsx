@@ -83,14 +83,7 @@ export default function App() {
       </Route>
 
       {/* Gestão do bar (caixa: entradas e saídas) */}
-      <Route
-        path="gestao"
-        element={
-          <ProtectedRoute>
-            {admin(<GestaoLayout />)}
-          </ProtectedRoute>
-        }
-      >
+      <Route path="gestao" element={admin(<GestaoLayout />)}>
         <Route index element={admin(<GestaoPage />)} />
       </Route>
 

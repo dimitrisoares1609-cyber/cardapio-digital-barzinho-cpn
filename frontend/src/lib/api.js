@@ -27,10 +27,12 @@ export function onUnauthorized(handler) {
   unauthorizedHandler = handler;
 }
 
-export async function api(path, { method = 'GET', body, auth = false, signal } = {}) {
+// token: usa outro login no lugar do painel (a gestão tem sessão própria) e não derruba a sessão do painel no 401
+export async function api(path, { method = 'GET', body, auth = false, signal, token } = {}) {
   const headers = {};
   if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
-  if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  else if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
 
   let response;
   try {
@@ -50,7 +52,7 @@ export async function api(path, { method = 'GET', body, auth = false, signal } =
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const error = data?.error || {};
-    if (response.status === 401 && auth && unauthorizedHandler) unauthorizedHandler();
+    if (response.status === 401 && auth && !token && unauthorizedHandler) unauthorizedHandler();
     throw new ApiError(response.status, error.code || 'HTTP_ERROR', error.message || 'Erro inesperado', error.details || []);
   }
   return data;

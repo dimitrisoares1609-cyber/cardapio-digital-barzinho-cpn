@@ -6,16 +6,19 @@ import { categories, items } from './seed-data.js';
 
 /**
  * Popula o banco com o administrador inicial e o cardápio do bar.
- * - O admin é criado só se o e-mail ainda não existir.
+ * - O admin inicial é criado só se ainda não existir nenhum admin.
  * - O cardápio só é inserido se a tabela de itens estiver vazia
  *   (use "npm run db:seed -- --reset" para apagar e recriar o cardápio).
  */
 export async function seed({ reset = false } = {}) {
   await withTransaction(async (db) => {
     const passwordHash = await bcrypt.hash(config.admin.password, 10);
+    // Só cria o admin inicial se ainda não houver nenhum: depois que o dono troca o e-mail
+    // de login no painel, o e-mail padrão não pode voltar a existir como uma segunda conta
     await db.query(
       `INSERT INTO admins (name, email, password_hash)
-       VALUES ($1, $2, $3)
+       SELECT $1, $2, $3
+        WHERE NOT EXISTS (SELECT 1 FROM admins)
        ON CONFLICT (email) DO NOTHING`,
       [config.admin.name, config.admin.email.toLowerCase(), passwordHash],
     );

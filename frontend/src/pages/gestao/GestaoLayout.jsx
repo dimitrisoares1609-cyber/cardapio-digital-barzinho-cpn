@@ -3,14 +3,16 @@ import '../../styles/gestao.css';
 import { Link, Outlet } from 'react-router-dom';
 import { ListOrdered, LogOut } from 'lucide-react';
 import Brand from '../../components/Brand.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { GestaoProvider, useGestao } from './GestaoContext.jsx';
+import GestaoLogin from './GestaoLogin.jsx';
 
 /**
- * Gestão do bar: área separada do painel de pedidos, para o dono controlar o caixa
- * (o que antes ficava no caderno). Usa o mesmo login do painel.
+ * Gestão do bar: área separada do painel de pedidos, com login próprio (o do dono),
+ * para controlar o caixa (o que antes ficava no caderno).
  */
-export default function GestaoLayout() {
-  const { admin, logout } = useAuth();
+function Shell() {
+  const { token, admin, signOut } = useGestao();
+  if (!token) return <GestaoLogin />;
   return (
     <div className="admin gestao">
       <header className="admin-header">
@@ -18,11 +20,11 @@ export default function GestaoLayout() {
           <Brand size="sm" subtitle="Gestão" />
         </div>
         <div className="admin-header__right">
-          {admin?.name && <span className="admin-user">{admin.name}</span>}
+          {admin?.email && <span className="admin-user">{admin.email}</span>}
           <Link to="/admin" className="icon-btn icon-btn--light" aria-label="Ir para o painel de pedidos" title="Painel de pedidos">
             <ListOrdered size={18} />
           </Link>
-          <button type="button" className="icon-btn icon-btn--light" onClick={() => logout()} aria-label="Sair" title="Sair">
+          <button type="button" className="icon-btn icon-btn--light" onClick={signOut} aria-label="Sair da gestão" title="Sair da gestão">
             <LogOut size={18} />
           </button>
         </div>
@@ -31,5 +33,13 @@ export default function GestaoLayout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+export default function GestaoLayout() {
+  return (
+    <GestaoProvider>
+      <Shell />
+    </GestaoProvider>
   );
 }

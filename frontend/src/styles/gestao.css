@@ -219,3 +219,6 @@
 .gestao-form .field-row { flex-wrap: wrap; }
 .gestao-form .field-row .field--small { min-width: 160px; }
 .gestao-form .field-row .field:first-child { min-width: 150px; }
+
+.login__lead { margin: -4px 0 4px; text-align: center; }
+.login__back { display: block; text-align: center; margin-top: 4px; color: var(--muted); }

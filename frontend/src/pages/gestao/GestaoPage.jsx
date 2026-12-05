@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Pencil, Trash2, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { api, API_URL } from '../../lib/api.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useGestao } from './GestaoContext.jsx';
 import { formatPrice } from '../../lib/format.js';
 import { useTitle } from '../../lib/useTitle.js';
 
@@ -58,7 +58,19 @@ const emptyForm = (kind = 'entrada') => ({
 export default function GestaoPage() {
   useTitle('Gestão do bar');
   const toast = useToast();
-  const { token } = useAuth();
+  const { token, signOut } = useGestao();
+  // Chamadas da gestão usam o login da gestão; sessão vencida volta para a tela de login
+  const call = useCallback(
+    async (path, opts = {}) => {
+      try {
+        return await api(path, { ...opts, auth: true, token });
+      } catch (err) {
+        if (err.status === 401 || err.status === 403) signOut();
+        throw err;
+      }
+    },
+    [token, signOut],
+  );
   const [month, setMonth] = useState(() => today().slice(0, 7));
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -70,11 +82,11 @@ export default function GestaoPage() {
 
   const reload = useCallback(
     (signal) =>
-      api(`/api/ledger?month=${month}`, { auth: true, signal })
+      call(`/api/ledger?month=${month}`, { signal })
         .then((data) => setSummary(data.summary))
         .catch((err) => err.name !== 'AbortError' && toast.show(err.message, { type: 'error' }))
         .finally(() => setLoading(false)),
-    [month, toast],
+    [month, toast, call],
   );
 
   useEffect(() => {
@@ -119,8 +131,8 @@ export default function GestaoPage() {
         description: form.description.trim() || null,
         date: form.date,
       };
-      if (form.id) await api(`/api/ledger/${form.id}`, { method: 'PUT', auth: true, body });
-      else await api('/api/ledger', { method: 'POST', auth: true, body });
+      if (form.id) await call(`/api/ledger/${form.id}`, { method: 'PUT', body });
+      else await call('/api/ledger', { method: 'POST', body });
       toast.show(form.id ? 'Lançamento alterado' : `${form.kind === 'entrada' ? 'Entrada' : 'Saída'} de ${formatPrice(amount)} lançada`, {
         type: 'success',
       });
@@ -155,7 +167,7 @@ export default function GestaoPage() {
     const what = `${entry.category} de ${formatPrice(entry.amount)} (${dayLabel(entry.date)})`;
     if (!window.confirm(`Apagar o lançamento ${what}?`)) return;
     try {
-      await api(`/api/ledger/${entry.id}`, { method: 'DELETE', auth: true });
+      await call(`/api/ledger/${entry.id}`, { method: 'DELETE' });
       if (form.id === entry.id) setForm(emptyForm(form.kind));
       toast.show('Lançamento apagado');
       reload();

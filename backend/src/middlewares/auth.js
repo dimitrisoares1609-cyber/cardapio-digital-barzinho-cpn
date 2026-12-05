@@ -34,10 +34,11 @@ function decodeToken(token) {
 export async function verifyToken(token) {
   const admin = decodeToken(token);
   if (!admin) return null;
-  const { rows } = await query('SELECT password_changed_at FROM admins WHERE id = $1', [admin.id]);
+  const { rows } = await query('SELECT password_changed_at, role FROM admins WHERE id = $1', [admin.id]);
   if (!rows[0]) return null;
   const changedAtSec = Math.floor(new Date(rows[0].password_changed_at).getTime() / 1000);
   if (admin.iat < changedAtSec) return null;
+  admin.role = rows[0].role;
   return admin;
 }
 
@@ -56,5 +57,13 @@ export async function requireAuth(req, _res, next) {
   }
 
   req.admin = admin;
+  next();
+}
+
+// Rotas da gestão (caixa do dono): só a conta da gestão entra, o login do painel não basta
+export function requireGestao(req, _res, next) {
+  if (req.admin?.role !== 'gestao') {
+    throw new HttpError(403, 'FORBIDDEN', 'Essa área é só para o login da gestão');
+  }
   next();
 }

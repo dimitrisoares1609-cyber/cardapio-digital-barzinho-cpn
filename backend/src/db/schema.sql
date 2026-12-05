@@ -129,3 +129,8 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_date ON ledger_entries(entry_date);
+
+-- Tipo de conta: 'painel' (pedidos, cardápio, mesas) ou 'gestao' (caixa do dono, login separado)
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(10) NOT NULL DEFAULT 'painel';
+ALTER TABLE admins DROP CONSTRAINT IF EXISTS admins_role_check;
+ALTER TABLE admins ADD CONSTRAINT admins_role_check CHECK (role IN ('painel', 'gestao'));

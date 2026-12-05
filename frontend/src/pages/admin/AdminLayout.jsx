@@ -242,7 +242,7 @@ export default function AdminLayout() {
             <button type="button" className="icon-btn icon-btn--light" onClick={toggleSound} aria-label={soundOn ? 'Desativar som' : 'Ativar som'} title={soundOn ? 'Som ligado' : 'Som desligado'}>
               {soundOn ? <Volume2 size={20} /> : <VolumeX size={20} />}
             </button>
-            <button type="button" className="icon-btn icon-btn--light" onClick={() => setPasswordOpen(true)} aria-label="Trocar senha" title="Trocar senha">
+            <button type="button" className="icon-btn icon-btn--light" onClick={() => setPasswordOpen(true)} aria-label="Minha conta (e-mail e senha)" title="Minha conta: e-mail e senha">
               <KeyRound size={20} />
             </button>
             <span className="admin-user" title={admin?.email}>

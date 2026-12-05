@@ -34,10 +34,38 @@ export const passwordBody = z
   })
   .refine((d) => d.newPassword !== d.currentPassword, { message: 'A nova senha deve ser diferente da atual', path: ['newPassword'] });
 
+// Minha conta: trocar o e-mail de login e/ou a senha (sempre confirmando a senha atual)
+export const accountBody = z
+  .object({
+    currentPassword: z.string().min(1, 'Informe a senha atual'),
+    email: z.string().trim().toLowerCase().email('Informe um e-mail válido').max(120),
+    newPassword: z
+      .string()
+      .max(100, 'A nova senha pode ter no máximo 100 caracteres')
+      .optional()
+      .transform((v) => v || null)
+      .refine((v) => v === null || v.length >= 10, 'A nova senha precisa ter pelo menos 10 caracteres'),
+  })
+  .refine((d) => d.newPassword === null || d.newPassword !== d.currentPassword, {
+    message: 'A nova senha deve ser diferente da atual',
+    path: ['newPassword'],
+  });
+
 export const loginBody = z.object({
   email: z.string().trim().toLowerCase().email('Informe um e-mail válido'),
   password: z.string().min(1, 'Informe a senha'),
   remember: z.boolean().optional().default(false),
+  // Tela de login da gestão: só aceita a conta da gestão
+  area: z.enum(['painel', 'gestao']).optional().default('painel'),
+});
+
+// Primeiro acesso da gestão: cria a conta do dono (feito com o painel logado no mesmo navegador)
+export const gestaoSetupBody = z.object({
+  email: z.string().trim().toLowerCase().email('Informe um e-mail válido').max(120),
+  password: z
+    .string()
+    .min(8, 'A senha precisa ter pelo menos 8 caracteres')
+    .max(100, 'A senha pode ter no máximo 100 caracteres'),
 });
 
 // ---------- Categorias ----------
