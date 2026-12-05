@@ -903,8 +903,9 @@
 .qr-card__sub { font-size: .8rem; opacity: .85; }
 .qr-card__url { font-size: .75rem; color: #f2a52a; margin-top: 12px; letter-spacing: .5px; }
 
+/* Plaquinhas: o tamanho A4 é colocado só na hora de imprimir as plaquinhas (TablesPage),
+   para não valer também para o cupom de pedido que chega enquanto a tela Mesas está aberta */
 @media print {
-  @page { size: A4; margin: 8mm; }
   html, body, .admin, .admin-main, .admin-page { background: #fff !important; }
   .admin-header, .no-print, .toast-region, .toasts { display: none !important; }
   .admin-main { padding: 0 !important; max-width: none !important; }

@@ -105,8 +105,10 @@ function printHtml(html) {
     doc.open();
     doc.write(html);
     doc.close();
+    let hostStyle = null;
     const done = () => {
       setTimeout(() => {
+        hostStyle?.remove();
         frame.remove();
         resolve();
       }, 1500);
@@ -120,9 +122,15 @@ function printHtml(html) {
         // Cupom curto (1 item) ficava mais largo que alto: o Chrome entendia como página "deitada",
         // girava o cupom e imprimia numa folha inteira. A página nunca pode ser mais baixa que larga.
         const heightMm = Math.max(contentMm, width + 4);
+        const pageRule = `@page { size: ${width}mm ${heightMm}mm; margin: 0; }`;
         const style = doc.createElement('style');
-        style.textContent = `@page { size: ${width}mm ${heightMm}mm; margin: 0; }`;
+        style.textContent = pageRule;
         doc.head.appendChild(style);
+        // O Chrome usa o tamanho de página da janela principal mesmo imprimindo o quadro do cupom:
+        // durante a impressão, a janela principal também assume o tamanho da bobina
+        hostStyle = document.createElement('style');
+        hostStyle.textContent = pageRule;
+        document.head.appendChild(hostStyle);
         frame.contentWindow.focus();
         frame.contentWindow.print();
       } finally {

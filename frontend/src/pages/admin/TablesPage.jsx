@@ -105,6 +105,20 @@ export default function TablesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Folha A4 só durante a impressão das plaquinhas (cupons de pedido usam o tamanho da bobina)
+  const printPlates = () => {
+    const style = document.createElement('style');
+    style.textContent = '@page { size: A4; margin: 8mm; }';
+    document.head.appendChild(style);
+    const cleanup = () => {
+      style.remove();
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 60000);
+  };
+
   return (
     <div className="admin-page tables-page">
       <div className="admin-page__head no-print">
@@ -116,7 +130,7 @@ export default function TablesPage() {
           <button type="button" className="btn btn--ghost" onClick={downloadZip} disabled={!cards.length || zipping}>
             <Download size={18} /> {zipping ? 'Preparando...' : 'Baixar QRs para gráfica'}
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={!cards.length}>
+          <button type="button" className="btn btn--primary" onClick={printPlates} disabled={!cards.length}>
             <Printer size={18} /> Imprimir plaquinhas
           </button>
         </div>
