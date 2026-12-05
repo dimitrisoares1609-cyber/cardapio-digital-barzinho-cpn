@@ -115,8 +115,11 @@ function printHtml(html) {
       try {
         // Ajusta o tamanho da "página" ao comprimento exato do cupom, para a impressora
         // não puxar papel em branco nem cortar o pedido no meio
-        const heightMm = Math.ceil((doc.getElementById('r').getBoundingClientRect().height * 25.4) / 96) + 2;
-        const width = doc.documentElement.dataset.width;
+        const width = Number(doc.documentElement.dataset.width);
+        const contentMm = Math.ceil((doc.getElementById('r').getBoundingClientRect().height * 25.4) / 96) + 2;
+        // Cupom curto (1 item) ficava mais largo que alto: o Chrome entendia como página "deitada",
+        // girava o cupom e imprimia numa folha inteira. A página nunca pode ser mais baixa que larga.
+        const heightMm = Math.max(contentMm, width + 4);
         const style = doc.createElement('style');
         style.textContent = `@page { size: ${width}mm ${heightMm}mm; margin: 0; }`;
         doc.head.appendChild(style);
