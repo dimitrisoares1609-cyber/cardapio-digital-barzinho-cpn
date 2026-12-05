@@ -286,12 +286,12 @@ export const openapi = {
       },
       OrderInput: {
         type: 'object',
-        required: ['customerName', 'tableNumber', 'items'],
+        required: ['customerName', 'tableNumber', 'notes', 'items'],
         properties: {
           customerName: { type: 'string', minLength: 2, maxLength: 80, example: 'Mariana' },
           tableNumber: { type: 'string', maxLength: 10, example: '7' },
           tableToken: { type: 'string', description: 'Código assinado que vem no QR code da mesa (parâmetro t do link)', example: 'Xk3...' },
-          notes: { type: 'string', maxLength: 300, nullable: true, example: 'Trazer os pratos juntos' },
+          notes: { type: 'string', minLength: 3, maxLength: 300, description: 'Onde o cliente está (referência para o garçom)', example: 'Perto da tenda azul' },
           items: { type: 'array', minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/OrderItemInput' } },
         },
       },

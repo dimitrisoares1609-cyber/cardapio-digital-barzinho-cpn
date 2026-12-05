@@ -116,7 +116,12 @@ export const orderBody = z.object({
     (value) => (typeof value === 'number' ? String(value) : value),
     z.string({ error: 'Informe o número da mesa' }).trim().min(1, 'Informe o número da mesa').max(10),
   ),
-  notes: optionalText(300),
+  // Onde a pessoa está (perto da tenda, na pracinha...): obrigatório para o garçom achar a mesa
+  notes: z
+    .string({ error: 'Diga onde você está para o garçom te achar' })
+    .trim()
+    .min(3, 'Diga onde você está para o garçom te achar')
+    .max(300),
   tableToken: z.string().trim().max(64).optional().nullable(),
   // Código gerado no celular para cada envio: se a internet cair e o cliente tentar de novo, não duplica o pedido
   clientRef: z.string().uuid().optional().nullable(),

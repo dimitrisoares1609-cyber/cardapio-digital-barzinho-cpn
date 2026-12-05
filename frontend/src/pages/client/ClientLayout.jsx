@@ -19,11 +19,13 @@ export default function ClientLayout() {
     const token = params.get('t');
     if (!mesa) return;
     if (mesa !== customer.table || token !== customer.tableToken) {
-      setCustomer({ table: mesa.slice(0, 10), tableToken: token || null, tableAt: Date.now() });
+      // Mesa nova: a referência de onde a pessoa está também começa em branco
+      const place = mesa === customer.table ? customer.place : '';
+      setCustomer({ table: mesa.slice(0, 10), tableToken: token || null, tableAt: Date.now(), place });
     }
     // Tira o código da barra de endereço (não fica no histórico nem é compartilhado sem querer)
     if (token) window.history.replaceState(null, '', window.location.pathname);
-  }, [params, customer.table, customer.tableToken, setCustomer]);
+  }, [params, customer.table, customer.tableToken, customer.place, setCustomer]);
 
   // Animação no contador sempre que um item é adicionado (feedback visual)
   useEffect(() => {

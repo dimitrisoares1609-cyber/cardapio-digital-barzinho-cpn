@@ -22,10 +22,11 @@ const newRef = () =>
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
   });
 
-function validate({ name, table }) {
+function validate({ name, table, place }) {
   const errors = {};
   if (name.trim().length < 2) errors.customerName = 'Informe seu nome';
   if (!table.trim()) errors.tableNumber = 'Informe o número da mesa';
+  if ((place || '').trim().length < 3) errors.notes = 'Diga onde você está para o garçom te achar';
   return errors;
 }
 
@@ -42,7 +43,12 @@ export default function CartPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const [notes, setNotes] = useState('');
+  // Onde a pessoa está (obrigatório): fica guardado para o próximo pedido da mesma mesa
+  const notes = customer.place || '';
+  const setNotes = (value) => {
+    setCustomer({ place: value });
+    setErrors(({ notes: _removed, ...rest }) => rest);
+  };
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -110,7 +116,7 @@ export default function CartPage() {
           tableNumber: customer.table.trim(),
           tableToken: customer.tableToken || null,
           clientRef,
-          notes: notes.trim() || null,
+          notes: notes.trim(),
           items: lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, options: l.options, notes: l.notes || null })),
       });
 
@@ -228,15 +234,16 @@ export default function CartPage() {
             {errors.tableNumber && <span className="field__error">{errors.tableNumber}</span>}
           </label>
         </div>
-        <label className="field">
-          <span className="field__label">Observações do pedido / Sua localização (referência)</span>
+        <label className={`field ${errors.notes ? 'field--error' : ''}`}>
+          <span className="field__label">Onde você está? (referência para o garçom)</span>
           <textarea
             rows={2}
             maxLength={300}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ex.: trazer tudo junto · estou perto da TV, de camiseta azul"
+            placeholder="Ex.: perto da tenda azul · na pracinha · ao lado do palco, de camiseta vermelha"
           />
+          {errors.notes && <span className="field__error">{errors.notes}</span>}
         </label>
 
         {!hasQr && (

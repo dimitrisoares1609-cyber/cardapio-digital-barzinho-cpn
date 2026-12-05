@@ -68,7 +68,7 @@ const initialState = () => {
   const state = load(STORAGE_KEY, { lines: [], customer: { name: '', table: '' } });
   const c = state.customer || {};
   if (c.tableToken && !(Date.now() - (c.tableAt || 0) < TABLE_QR_TTL)) {
-    state.customer = { ...c, table: '', tableToken: null, tableAt: 0 };
+    state.customer = { ...c, table: '', tableToken: null, tableAt: 0, place: '' };
   }
   return state;
 };
