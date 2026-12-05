@@ -8,7 +8,8 @@
 #   db      → PostgreSQL (sem porta exposta)
 #
 # A senha do painel (/admin) aparece no log do container "api" ao iniciar.
-# Para publicar uma versão nova: suba o código no GitHub, espere o Actions terminar e clique em "Atualizar".
+# Versão nova: basta subir o código no GitHub. O watchtower atualiza a API e o site sozinho em até ~5 min
+# depois que o Actions termina (o botão "Atualizar" da Hostinger continua funcionando também).
 
 
 services:
@@ -49,6 +50,8 @@ services:
     image: ghcr.io/dimitrisoares1609-cyber/barcpn-api:latest
     pull_policy: always
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     depends_on:
       db:
         condition: service_healthy
@@ -110,8 +113,24 @@ services:
     image: ghcr.io/dimitrisoares1609-cyber/barcpn-web:latest
     pull_policy: always
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     depends_on:
       - api
+
+  # Atualização automática: a cada 5 minutos confere se o GitHub publicou imagem nova da API ou do site
+  # e troca só esses dois (os que têm o rótulo watchtower.enable). Banco, backup e HTTPS não são tocados.
+  watchtower:
+    image: containrrr/watchtower:latest
+    restart: unless-stopped
+    environment:
+      DOCKER_API_VERSION: "1.44"
+      WATCHTOWER_POLL_INTERVAL: "300"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      TZ: America/Sao_Paulo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
   caddy:
     image: caddy:2-alpine
