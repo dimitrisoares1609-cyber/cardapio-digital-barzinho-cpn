@@ -39,11 +39,19 @@ function markPrinted(id) {
   save(KEY_PRINTED, list.slice(-300));
 }
 
+// Área que a impressora realmente imprime. O driver da Elgin i9 (e da maioria das térmicas)
+// só oferece páginas de 72mm (bobina de 80mm) ou 48mm (bobina de 58mm) por 297mm. Se a página
+// do cupom tiver outro tamanho, o Chrome encolhe o cupom e centraliza no meio da folha de 297mm,
+// gastando papel antes e depois. Por isso o cupom usa exatamente a largura útil e o conteúdo
+// começa no topo da página.
+const printable = (width) => (width >= 80 ? 72 : 48);
+export const PAGE_LENGTH_MM = 297;
+
 const esc = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function receiptHtml(order, width, { reprint = false } = {}) {
-  const content = width - (width >= 80 ? 8 : 6); // área útil (margem da cabeça de impressão)
+  const page = printable(width);
   const big = width >= 80 ? 22 : 18;
   const items = order.items
     .map(
@@ -56,11 +64,11 @@ function receiptHtml(order, width, { reprint = false } = {}) {
     )
     .join('');
 
-  return `<!doctype html><html data-width="${width}"><head><meta charset="utf-8"><title>Pedido ${order.number}</title><style>
-    @page { size: ${width}mm 200mm; margin: 0; }
+  return `<!doctype html><html data-width="${page}"><head><meta charset="utf-8"><title>Pedido ${order.number}</title><style>
+    @page { size: ${page}mm ${PAGE_LENGTH_MM}mm; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: ${width}mm; }
-    #r { padding: 2mm ${(width - content) / 2}mm 6mm; }
+    html, body { width: ${page}mm; }
+    #r { padding: 1mm 1.5mm 4mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.25; }
     .c { text-align: center; }
     .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
@@ -115,14 +123,10 @@ function printHtml(html) {
     };
     setTimeout(() => {
       try {
-        // Ajusta o tamanho da "página" ao comprimento exato do cupom, para a impressora
-        // não puxar papel em branco nem cortar o pedido no meio
+        // Página do tamanho exato do papel do driver (72x297mm): sem encolher, sem centralizar
+        // e sem girar. O cupom sai no topo e a impressora para depois do conteúdo.
         const width = Number(doc.documentElement.dataset.width);
-        const contentMm = Math.ceil((doc.getElementById('r').getBoundingClientRect().height * 25.4) / 96) + 2;
-        // Cupom curto (1 item) ficava mais largo que alto: o Chrome entendia como página "deitada",
-        // girava o cupom e imprimia numa folha inteira. A página nunca pode ser mais baixa que larga.
-        const heightMm = Math.max(contentMm, width + 4);
-        const pageRule = `@page { size: ${width}mm ${heightMm}mm; margin: 0; }`;
+        const pageRule = `@page { size: ${width}mm ${PAGE_LENGTH_MM}mm; margin: 0; }`;
         const style = doc.createElement('style');
         style.textContent = pageRule;
         doc.head.appendChild(style);
@@ -175,7 +179,7 @@ export function printTest() {
 /** Cupom da conta da mesa (itens somados de todos os pedidos, com o total a pagar). */
 export function printBill(bill) {
   const { width } = getPrinterSettings();
-  const content = width - (width >= 80 ? 8 : 6);
+  const page = printable(width);
   const big = width >= 80 ? 22 : 18;
   const items = bill.items
     .map(
@@ -186,11 +190,11 @@ export function printBill(bill) {
       </div>`,
     )
     .join('');
-  const html = `<!doctype html><html data-width="${width}"><head><meta charset="utf-8"><title>Conta mesa ${esc(bill.table)}</title><style>
-    @page { size: ${width}mm 200mm; margin: 0; }
+  const html = `<!doctype html><html data-width="${page}"><head><meta charset="utf-8"><title>Conta mesa ${esc(bill.table)}</title><style>
+    @page { size: ${page}mm ${PAGE_LENGTH_MM}mm; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: ${width}mm; }
-    #r { padding: 2mm ${(width - content) / 2}mm 6mm; }
+    html, body { width: ${page}mm; }
+    #r { padding: 1mm 1.5mm 4mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.25; }
     .c { text-align: center; }
     .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
