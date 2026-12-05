@@ -10,6 +10,10 @@ const CATEGORIES = {
   entrada: ['Vendas do dia', 'Outros recebimentos'],
   saida: ['Bebidas', 'Comida e insumos', 'Gelo e carvão', 'Limpeza e descartáveis', 'Funcionários', 'Contas fixas', 'Manutenção', 'Outros gastos'],
 };
+// "Outros" abre um campo para escrever o que foi (vira a categoria do lançamento)
+const OTHER = { entrada: 'Outros recebimentos', saida: 'Outros gastos' };
+const isListed = (kind, category) => CATEGORIES[kind].includes(category);
+
 const METHODS = {
   entrada: ['Dinheiro', 'Pix', 'Cartão', 'Tudo junto'],
   saida: ['Dinheiro', 'Pix', 'Cartão', 'Boleto'],
@@ -49,6 +53,7 @@ const emptyForm = (kind = 'entrada') => ({
   kind,
   amount: '',
   category: CATEGORIES[kind][0],
+  custom: '',
   method: '',
   description: '',
   date: today(),
@@ -107,7 +112,7 @@ export default function GestaoPage() {
 
   const switchKind = (kind) => {
     if (kind === form.kind) return;
-    set({ kind, category: CATEGORIES[kind][0], method: '' });
+    set({ kind, category: CATEGORIES[kind][0], custom: '', method: '' });
   };
 
   const submit = async (e) => {
@@ -116,6 +121,8 @@ export default function GestaoPage() {
     const found = {};
     if (!(amount > 0)) found.amount = 'Informe o valor';
     if (!form.date) found.date = 'Informe a data';
+    const isOther = form.category === OTHER[form.kind];
+    if (isOther && form.custom.trim().length > 40) found.custom = 'Use no máximo 40 caracteres';
     setErrors(found);
     if (Object.keys(found).length) {
       amountRef.current?.focus();
@@ -126,7 +133,7 @@ export default function GestaoPage() {
       const body = {
         kind: form.kind,
         amount,
-        category: form.category,
+        category: isOther ? form.custom.trim() || OTHER[form.kind] : form.category,
         method: form.method || null,
         description: form.description.trim() || null,
         date: form.date,
@@ -137,7 +144,7 @@ export default function GestaoPage() {
         type: 'success',
       });
       // Mantém tipo, categoria e data: facilita lançar várias compras do mesmo dia em sequência
-      setForm((f) => ({ ...emptyForm(f.kind), category: f.category, date: f.date }));
+      setForm((f) => ({ ...emptyForm(f.kind), category: f.category, custom: f.custom, date: f.date }));
       if (form.date.slice(0, 7) !== month) setMonth(form.date.slice(0, 7));
       else reload();
       amountRef.current?.focus();
@@ -154,7 +161,8 @@ export default function GestaoPage() {
       id: entry.id,
       kind: entry.kind,
       amount: entry.amount.toFixed(2).replace('.', ','),
-      category: entry.category,
+      category: isListed(entry.kind, entry.category) ? entry.category : OTHER[entry.kind],
+      custom: isListed(entry.kind, entry.category) || entry.category === OTHER[entry.kind] ? '' : entry.category,
       method: entry.method || '',
       description: entry.description || '',
       date: entry.date,
@@ -307,12 +315,21 @@ export default function GestaoPage() {
                 {c}
               </button>
             ))}
-            {!CATEGORIES[form.kind].includes(form.category) && (
-              <button type="button" className="chip is-active" aria-pressed="true">
-                {form.category}
-              </button>
-            )}
           </fieldset>
+
+          {form.category === OTHER[form.kind] && (
+            <label className={`field ${errors.custom ? 'field--error' : ''}`}>
+              <span className="field__label">{form.kind === 'entrada' ? 'Que recebimento foi?' : 'Que gasto foi?'}</span>
+              <input
+                maxLength={40}
+                autoFocus
+                value={form.custom}
+                onChange={(e) => set({ custom: e.target.value })}
+                placeholder={form.kind === 'entrada' ? 'Ex.: aluguel do espaço, evento fechado' : 'Ex.: conserto da geladeira'}
+              />
+              {errors.custom && <span className="field__error">{errors.custom}</span>}
+            </label>
+          )}
 
           <fieldset className="gestao-chips">
             <legend className="field__label">Forma de pagamento (opcional)</legend>
