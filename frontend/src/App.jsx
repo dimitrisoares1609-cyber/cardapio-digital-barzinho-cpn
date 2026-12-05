@@ -19,6 +19,9 @@ const CategoriesPage = lazy(() => import('./pages/admin/CategoriesPage.jsx'));
 const TablesPage = lazy(() => import('./pages/admin/TablesPage.jsx'));
 const ReportPage = lazy(() => import('./pages/admin/ReportPage.jsx'));
 const BillsPage = lazy(() => import('./pages/admin/BillsPage.jsx'));
+// Gestão do bar: sistema separado do painel de pedidos (mesmo login)
+const GestaoLayout = lazy(() => import('./pages/gestao/GestaoLayout.jsx'));
+const GestaoPage = lazy(() => import('./pages/gestao/GestaoPage.jsx'));
 
 const AdminLoading = () => <p className="admin-loading">Carregando o painel...</p>;
 const admin = (el) => <Suspense fallback={<AdminLoading />}>{el}</Suspense>;
@@ -77,6 +80,18 @@ export default function App() {
         <Route path="mesas" element={admin(<TablesPage />)} />
         <Route path="contas" element={admin(<BillsPage />)} />
         <Route path="relatorio" element={admin(<ReportPage />)} />
+      </Route>
+
+      {/* Gestão do bar (caixa: entradas e saídas) */}
+      <Route
+        path="gestao"
+        element={
+          <ProtectedRoute>
+            {admin(<GestaoLayout />)}
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={admin(<GestaoPage />)} />
       </Route>
 
     </Routes>

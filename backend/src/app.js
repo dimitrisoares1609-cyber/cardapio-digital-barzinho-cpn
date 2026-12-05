@@ -19,6 +19,7 @@ import uploadsRoutes from './routes/uploads.routes.js';
 import tablesRoutes from './routes/tables.routes.js';
 import reportsRoutes from './routes/reports.routes.js';
 import billsRoutes from './routes/bills.routes.js';
+import ledgerRoutes from './routes/ledger.routes.js';
 
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 
@@ -71,6 +72,7 @@ export function createApp() {
   app.use('/api/tables', tablesRoutes);
   app.use('/api/reports', reportsRoutes);
   app.use('/api/bills', billsRoutes);
+  app.use('/api/ledger', ledgerRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

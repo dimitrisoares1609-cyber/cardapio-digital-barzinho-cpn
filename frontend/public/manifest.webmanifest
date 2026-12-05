@@ -16,6 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Meus pedidos", "url": "/meus-pedidos", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Painel do bar", "url": "/admin", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Painel do bar", "url": "/admin", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Gestão do bar", "url": "/gestao", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

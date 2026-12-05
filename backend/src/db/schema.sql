@@ -113,3 +113,19 @@ CREATE INDEX IF NOT EXISTS idx_orders_open_bills ON orders(table_number) WHERE b
 -- Evita pedido duplicado quando o celular reenvia depois de a internet cair
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS client_ref UUID;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_client_ref ON orders(client_ref) WHERE client_ref IS NOT NULL;
+
+-- ===== Gestão do bar (o "caderno"): entradas e saídas lançadas pelo dono =====
+CREATE TABLE IF NOT EXISTS ledger_entries (
+  id              SERIAL PRIMARY KEY,
+  kind            VARCHAR(7)    NOT NULL CHECK (kind IN ('entrada', 'saida')),
+  category        VARCHAR(40)   NOT NULL,
+  description     VARCHAR(160),
+  amount          NUMERIC(10,2) NOT NULL CHECK (amount > 0),
+  method          VARCHAR(20),
+  entry_date      DATE          NOT NULL,
+  created_by      INTEGER       REFERENCES admins(id) ON DELETE SET NULL,
+  created_by_name VARCHAR(80),
+  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ledger_date ON ledger_entries(entry_date);
